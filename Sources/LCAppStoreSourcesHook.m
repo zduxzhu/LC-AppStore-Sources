@@ -204,6 +204,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
     [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
+    NSMutableArray *facts = [NSMutableArray array];
+    id sizeValue = latest[@"size"];
+    if ([sizeValue respondsToSelector:@selector(longLongValue)] && [sizeValue longLongValue] > 0) {
+        [facts addObject:[NSString stringWithFormat:@"%@: %.1f MB", LCASL(@"Size"), [sizeValue doubleValue] / 1048576.0]];
+    }
+    NSString *category = LCASString(self.app[@"category"]);
+    if (category.length) [facts addObject:[NSString stringWithFormat:@"%@: %@", LCASL(@"Category"), category]];
+    if (facts.count) [stack addArrangedSubview:[self label:[facts componentsJoinedByString:@"   ·   "] style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
     if ([self.app[@"beta"] respondsToSelector:@selector(boolValue)] && [self.app[@"beta"] boolValue]) {
         UILabel *beta = [self label:LCASL(@"Beta") style:UIFontTextStyleCaption1 color:UIColor.systemOrangeColor];
         beta.font = [UIFont boldSystemFontOfSize:12];
@@ -215,6 +223,15 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     if (description.length) {
         [stack addArrangedSubview:[self label:LCASL(@"About") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
         [stack addArrangedSubview:[self label:description style:UIFontTextStyleBody color:UIColor.secondaryLabelColor]];
+    }
+    NSString *changelogText = LCASString(latest[@"versionDescription"]);
+    if (changelogText.length) {
+        [stack addArrangedSubview:[self label:LCASL(@"What'sNew") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        [stack addArrangedSubview:[self label:changelogText style:UIFontTextStyleBody color:UIColor.secondaryLabelColor]];
+    }
+    if (self.sourceURL.length) {
+        NSString *sourceName = [NSURL URLWithString:self.sourceURL].host ?: self.sourceURL;
+        [stack addArrangedSubview:[self label:[NSString stringWithFormat:@"%@: %@", LCASL(@"Source"), sourceName] style:UIFontTextStyleFootnote color:UIColor.tertiaryLabelColor]];
     }
     NSArray *screenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
     if (screenshots.count) {
