@@ -728,6 +728,94 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [self.navigationController pushViewController:detail animated:YES];
 }
 
+
+- (void)openAppFromSearch:(NSDictionary *)context {
+    LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+    detail.app = context[@"app"];
+    detail.sourceURL = context[@"url"];
+    [self.navigationController pushViewController:detail animated:YES];
+}
+- (void)installSearchApp:(UIButton *)sender {
+    NSDictionary *context = objc_getAssociatedObject(sender, @selector(installSearchApp:));
+    NSDictionary *app = context[@"app"];
+    NSString *sourceURL = context[@"url"];
+    NSArray *versions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
+    NSDictionary *latest = versions.firstObject ?: app;
+    NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), sourceURL);
+    if (!downloadURL) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    Class helper = objc_getClass(@"LCUITweakHelper");
+    SEL selectTab = NSSelectorFromString(@"selectTab:");
+    if (helper && [helper respondsToSelector:selectTab]) ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
+    });
+}
+- (UIView *)searchAppRow:(NSDictionary *)app sourceURL:(NSString *)url {
+    UIControl *row = [UIControl new];
+    row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    row.layer.cornerRadius = 17;
+    row.layer.cornerCurve = kCACornerCurveContinuous;
+    row.clipsToBounds = YES;
+    UIImageView *icon = [UIImageView new];
+    icon.translatesAutoresizingMaskIntoConstraints = NO;
+    icon.contentMode = UIViewContentModeScaleAspectFill;
+    icon.clipsToBounds = YES;
+    icon.layer.cornerRadius = 12;
+    icon.backgroundColor = UIColor.tertiarySystemFillColor;
+    [row addSubview:icon];
+    UILabel *name = [UILabel new];
+    name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    name.text = LCASString(app[@"name"]) ?: LCASL(@"App");
+    UILabel *meta = [UILabel new];
+    meta.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    meta.textColor = UIColor.secondaryLabelColor;
+    meta.text = [NSString stringWithFormat:@"%@  ·  %@", LCASString(app[@"developerName"]) ?: LCASString(app[@"bundleIdentifier"]) ?: @"", [NSURL URLWithString:url].host ?: url];
+    UILabel *subtitle = [UILabel new];
+    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    subtitle.textColor = UIColor.tertiaryLabelColor;
+    subtitle.text = LCASString(app[@"subtitle"]) ?: @"";
+    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[name, meta, subtitle]];
+    labels.axis = UILayoutConstraintAxisVertical;
+    labels.spacing = 3;
+    labels.translatesAutoresizingMaskIntoConstraints = NO;
+    [row addSubview:labels];
+    UIButton *get = [UIButton buttonWithType:UIButtonTypeSystem];
+    [get setTitle:LCASL(@"Get") forState:UIControlStateNormal];
+    get.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    [get setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    get.backgroundColor = UIColor.systemBlueColor;
+    get.layer.cornerRadius = 12;
+    get.translatesAutoresizingMaskIntoConstraints = NO;
+    [get addTarget:self action:@selector(installSearchApp:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(get, @selector(installSearchApp:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [row addSubview:get];
+    [NSLayoutConstraint activateConstraints:@[
+        [icon.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:12],
+        [icon.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
+        [icon.widthAnchor constraintEqualToConstant:52], [icon.heightAnchor constraintEqualToConstant:52],
+        [labels.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
+        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:get.leadingAnchor constant:-8],
+        [labels.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
+        [get.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
+        [get.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
+        [get.widthAnchor constraintGreaterThanOrEqualToConstant:58],
+        [get.heightAnchor constraintEqualToConstant:34],
+        [row.heightAnchor constraintGreaterThanOrEqualToConstant:78]
+    ]];
+    [row addTarget:self action:@selector(openSearchAppRow:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(row, @selector(openSearchAppRow:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    LCASLoadImage(icon, LCASString(app[@"iconURL"]), url);
+    return row;
+}
+- (void)openSearchAppRow:(UIControl *)sender {
+    [self openAppFromSearch:objc_getAssociatedObject(sender, @selector(openSearchAppRow:))];
+}
+
 - (void)refreshAll {
     if (self.sourceURLs.count == 0) {
         [self.refreshControl endRefreshing];
@@ -810,8 +898,31 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.summaryLabel = [UILabel new];
     self.summaryLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     self.summaryLabel.textColor = UIColor.tertiaryLabelColor;
-    self.summaryLabel.text = [NSString stringWithFormat:@"%lu sources", (unsigned long)self.sourceURLs.count];
+    self.summaryLabel.text = [NSString stringWithFormat:LCASL(@"SourceCount"), (unsigned long)self.sourceURLs.count];
     [self.contentStack addArrangedSubview:self.summaryLabel];
+
+    NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
+    NSMutableArray *sourceMatches = [NSMutableArray array];
+    NSMutableArray *appMatches = [NSMutableArray array];
+
+    for (NSString *url in self.sourceURLs) {
+        NSDictionary *data = self.sourceData[url] ?: @{};
+        NSString *name = LCASString(data[@"name"]) ?: ([NSURL URLWithString:url].host ?: url);
+        BOOL sourceMatch = !query.length || [name.lowercaseString containsString:query] ||
+            [url.lowercaseString containsString:query] ||
+            [LCASString(data[@"subtitle"]).lowercaseString containsString:query] ||
+            [LCASString(data[@"description"]).lowercaseString containsString:query];
+        if (sourceMatch) [sourceMatches addObject:@{@"url":url, @"data":data, @"name":name}];
+
+        NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
+        for (NSDictionary *app in apps) {
+            if (![app isKindOfClass:NSDictionary.class]) continue;
+            NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@",
+                LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"",
+                LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
+            if (!query.length || [haystack containsString:query]) [appMatches addObject:@{@"app":app, @"url":url}];
+        }
+    }
 
     if (self.sourceURLs.count == 0) {
         UIView *empty = [UIView new];
@@ -845,55 +956,40 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         return;
     }
 
-    NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
-    NSUInteger visibleCount = 0;
-    for (NSString *url in self.sourceURLs) {
-        NSDictionary *data = self.sourceData[url];
-        NSString *name = LCASString(data[@"name"]) ?: ([NSURL URLWithString:url].host ?: url);
-        BOOL matches = !query.length || [name.lowercaseString containsString:query] ||
-            [url.lowercaseString containsString:query] ||
-            [LCASString(data[@"subtitle"]).lowercaseString containsString:query] ||
-            [LCASString(data[@"description"]).lowercaseString containsString:query];
-        NSArray *searchApps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
-        if (!matches && query.length) {
-            for (NSDictionary *app in searchApps) {
-                if (![app isKindOfClass:NSDictionary.class]) continue;
-                NSString *haystack = [NSString stringWithFormat:@"%@ %@ %@ %@",
-                    LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"",
-                    LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""].lowercaseString;
-                if ([haystack containsString:query]) { matches = YES; break; }
-            }
+    if (sourceMatches.count) {
+        UILabel *section = [UILabel new];
+        section.text = LCASL(@"Sources");
+        section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+        [self.contentStack addArrangedSubview:section];
+        for (NSDictionary *entry in sourceMatches) {
+            NSString *url = entry[@"url"];
+            NSDictionary *data = entry[@"data"];
+            NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
+            LCASSourceCard *card = [LCASSourceCard new];
+            card.sourceURL = url;
+            card.accessibilityTraits = UIAccessibilityTraitButton;
+            card.accessibilityLabel = [NSString stringWithFormat:@"%@, %lu apps", entry[@"name"], (unsigned long)apps.count];
+            [card addTarget:self action:@selector(openSource:) forControlEvents:UIControlEventTouchUpInside];
+            card.nameLabel.text = entry[@"name"];
+            card.subtitleLabel.text = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
+            card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
+            if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
+            LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url);
+            [self.contentStack addArrangedSubview:card];
         }
-        if (!matches) continue;
-        visibleCount++;
-        NSString *subtitle = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
-        NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
-
-        LCASSourceCard *card = [LCASSourceCard new];
-        card.sourceURL = url;
-        card.accessibilityTraits = UIAccessibilityTraitButton;
-        card.accessibilityLabel = [NSString stringWithFormat:@"%@, %@ apps", name, @(apps.count)];
-        [card addTarget:self action:@selector(openSource:) forControlEvents:UIControlEventTouchUpInside];
-        card.nameLabel.text = name;
-        card.subtitleLabel.text = subtitle;
-        card.metaLabel.text = [NSString stringWithFormat:@"%lu apps  ·  %@", (unsigned long)apps.count, [NSURL URLWithString:url].host ?: LCASL(@"LocalSource")];
-        if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
-
-        NSString *iconString = [data[@"iconURL"] isKindOfClass:NSString.class] ? data[@"iconURL"] : nil;
-        NSURL *iconURL = iconString.length ? [NSURL URLWithString:iconString relativeToURL:[NSURL URLWithString:url]] : nil;
-        if (iconURL) {
-            NSURLSessionDataTask *imageTask = [[NSURLSession sharedSession] dataTaskWithURL:iconURL completionHandler:^(NSData *imageData, NSURLResponse *response, NSError *error) {
-                UIImage *image = imageData ? [UIImage imageWithData:imageData] : nil;
-                if (image) dispatch_async(dispatch_get_main_queue(), ^{
-                    if ([card.sourceURL isEqualToString:url]) card.iconView.image = image;
-                });
-            }];
-            [imageTask resume];
-        }
-
-        [self.contentStack addArrangedSubview:card];
     }
-    if (query.length && visibleCount == 0) {
+
+    if (appMatches.count) {
+        UILabel *section = [UILabel new];
+        section.text = LCASL(@"Apps");
+        section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+        [self.contentStack addArrangedSubview:section];
+        for (NSDictionary *entry in appMatches) {
+            [self.contentStack addArrangedSubview:[self searchAppRow:entry[@"app"] sourceURL:entry[@"url"]]];
+        }
+    }
+
+    if (query.length && sourceMatches.count == 0 && appMatches.count == 0) {
         UILabel *emptySearch = [UILabel new];
         emptySearch.text = LCASL(@"NoResults");
         emptySearch.textColor = UIColor.secondaryLabelColor;
