@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <CommonCrypto/CommonDigest.h>
 
 typedef UIViewController * _Nonnull (^LCSourceViewControllerBuilder)(void);
