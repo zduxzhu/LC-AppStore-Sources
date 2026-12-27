@@ -18,3 +18,4 @@ $(OUTPUT): $(SOURCE)
 
 clean:
 	rm -rf build
+# Trigger a fresh CI build after the linker framework fix.
