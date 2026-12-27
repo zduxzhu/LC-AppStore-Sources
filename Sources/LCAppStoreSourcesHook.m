@@ -94,6 +94,27 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 }
 @end
 
+static NSString *LCASLanguageCode(void) {
+    NSBundle *hostBundle = nil;
+    SEL selector = NSSelectorFromString(@"lcMainBundle");
+    if ([NSUserDefaults respondsToSelector:selector]) hostBundle = ((id (*)(id, SEL))objc_msgSend)(NSUserDefaults.class, selector);
+    if (!hostBundle) hostBundle = NSBundle.mainBundle;
+    NSString *language = hostBundle.preferredLocalizations.firstObject ?: @"en";
+    return [language.lowercaseString hasPrefix:@"zh"] ? @"zh" : @"en";
+}
+static NSString *LCASL(NSString *key) {
+    static NSDictionary *strings;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        strings = @{
+            @"en": @{LCASL(@"Sources"):LCASL(@"Sources"), @"YourSources":LCASL(@"YourSources"), @"Intro":LCASL(@"Intro"), @"Search":LCASL(@"Search"), @"NoSources":LCASL(@"NoSources"), @"AddHint":LCASL(@"AddHint"), @"Apps":@"Apps", @"AddSource":LCASL(@"AddSource"), @"AddMessage":LCASL(@"AddMessage"), LCASL(@"Cancel"):LCASL(@"Cancel"), LCASL(@"Add"):LCASL(@"Add"), @"Update":@"Update", @"RemoveSource":LCASL(@"RemoveSource"), @"ConfirmDelete":LCASL(@"ConfirmDelete"), @"DeleteMessage":LCASL(@"DeleteMessage"), LCASL(@"Remove"):LCASL(@"Remove"), @"Manage":LCASL(@"Manage"), @"NoResults":LCASL(@"NoResults"), @"NoApps":LCASL(@"NoApps"), LCASL(@"App"):LCASL(@"App"), @"VersionUnavailable":LCASL(@"VersionUnavailable"), @"About":LCASL(@"About"), LCASL(@"Screenshots"):LCASL(@"Screenshots"), @"Get":@"GET", LCASL(@"Unavailable"):LCASL(@"Unavailable"), @"InvalidDownload":LCASL(@"InvalidDownload"), LCASL(@"OK"):LCASL(@"OK"), @"Beta":LCASL(@"Beta"), @"LocalSource":LCASL(@"LocalSource"), @"AppsSection":@"Apps  ·  %lu"},
+            @"zh": @{LCASL(@"Sources"):@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", LCASL(@"Cancel"):@"取消", LCASL(@"Add"):@"添加", @"Update":@"更新", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", LCASL(@"Remove"):@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", LCASL(@"App"):@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", LCASL(@"Screenshots"):@"截图", @"Get":@"获取", LCASL(@"Unavailable"):@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", LCASL(@"OK"):@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu"}
+        };
+    });
+    NSString *lang = LCASLanguageCode();
+    return strings[lang][key] ?: strings[@"en"][key] ?: key;
+}
+
 // Source JSON is external input: normalize nullable JSON values before UIKit sees them.
 static NSString *LCASString(id value) {
     return [value isKindOfClass:NSString.class] ? (NSString *)value : nil;
@@ -132,7 +153,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = LCASString(self.app[@"name"]) ?: @"App";
+    self.title = LCASString(self.app[@"name"]) ?: LCASL(@"App");
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -179,12 +200,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
     if (versions.count && [versions.firstObject isKindOfClass:NSDictionary.class]) latest = versions.firstObject;
     if (!latest) latest = self.app;
-    NSString *version = LCASString(latest[@"version"]) ?: @"Version unavailable";
+    NSString *version = LCASString(latest[@"version"]) ?: LCASL(@"VersionUnavailable");
     NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
     [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
     if ([self.app[@"beta"] respondsToSelector:@selector(boolValue)] && [self.app[@"beta"] boolValue]) {
-        UILabel *beta = [self label:@"BETA" style:UIFontTextStyleCaption1 color:UIColor.systemOrangeColor];
+        UILabel *beta = [self label:LCASL(@"Beta") style:UIFontTextStyleCaption1 color:UIColor.systemOrangeColor];
         beta.font = [UIFont boldSystemFontOfSize:12];
         [stack addArrangedSubview:beta];
     }
@@ -192,12 +213,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     if (subtitle.length) [stack addArrangedSubview:[self label:subtitle style:UIFontTextStyleHeadline color:UIColor.labelColor]];
     NSString *description = LCASString(self.app[@"localizedDescription"]) ?: LCASString(self.app[@"versionDescription"]);
     if (description.length) {
-        [stack addArrangedSubview:[self label:@"About This App" style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        [stack addArrangedSubview:[self label:LCASL(@"About") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
         [stack addArrangedSubview:[self label:description style:UIFontTextStyleBody color:UIColor.secondaryLabelColor]];
     }
     NSArray *screenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
     if (screenshots.count) {
-        [stack addArrangedSubview:[self label:@"Screenshots" style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        [stack addArrangedSubview:[self label:LCASL(@"Screenshots") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
         UIScrollView *gallery = [UIScrollView new];
         gallery.showsHorizontalScrollIndicator = NO;
         UIStackView *images = [UIStackView new];
@@ -229,7 +250,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [stack addArrangedSubview:gallery];
     }
     UIButton *install = [UIButton buttonWithType:UIButtonTypeSystem];
-    [install setTitle:@"Install" forState:UIControlStateNormal];
+    [install setTitle:LCASL(@"Get") forState:UIControlStateNormal];
     install.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     [install setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     install.backgroundColor = UIColor.systemBlueColor;
@@ -246,8 +267,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSString *download = LCASString(latest[@"downloadURL"]);
     NSURL *downloadURL = LCASResolveURL(download, self.sourceURL);
     if (!downloadURL) {
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Unavailable" message:@"This app does not provide a valid download URL." preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
         [self presentViewController:alert animated:YES completion:nil];
         return;
     }
@@ -276,14 +297,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.title = self.source[@"name"] ?: @"Source";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
-    UIAction *refreshAction = [UIAction actionWithTitle:@"Refresh Source" image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
-    UIAction *removeAction = [UIAction actionWithTitle:@"Remove Source" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(__kindof UIAction *action) {
-        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"Remove Source?" message:@"This source will be removed from your library." preferredStyle:UIAlertControllerStyleAlert];
-        [confirm addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-        [confirm addAction:[UIAlertAction actionWithTitle:@"Remove" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { if (self.removeHandler) self.removeHandler(); [self.navigationController popViewControllerAnimated:YES]; }]];
+    UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
+    UIAction *removeAction = [UIAction actionWithTitle:LCASL(@"RemoveSource") image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(__kindof UIAction *action) {
+        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:LCASL(@"DeleteMessage") preferredStyle:UIAlertControllerStyleAlert];
+        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { if (self.removeHandler) self.removeHandler(); [self.navigationController popViewControllerAnimated:YES]; }]];
         [self presentViewController:confirm animated:YES completion:nil];
     }];
-    UIBarButtonItem *menuItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"ellipsis.circle"] menu:[UIMenu menuWithTitle:@"Manage Source" children:@[refreshAction, removeAction]]];
+    UIBarButtonItem *menuItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"ellipsis.circle"] menu:[UIMenu menuWithTitle:LCASL(@"Manage") children:@[refreshAction, removeAction]]];
     self.navigationItem.rightBarButtonItems = @[menuItem, refreshItem];
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -359,12 +380,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     }
     NSArray *apps = [self.source[@"apps"] isKindOfClass:NSArray.class] ? self.source[@"apps"] : @[];
     UILabel *section = [UILabel new];
-    section.text = [NSString stringWithFormat:@"Apps  ·  %lu", (unsigned long)apps.count];
+    section.text = [NSString stringWithFormat:LCASL(@"AppsSection"), (unsigned long)apps.count];
     section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
     [stack addArrangedSubview:section];
     if (!apps.count) {
         UILabel *empty = [UILabel new];
-        empty.text = @"This source does not contain any apps.";
+        empty.text = LCASL(@"NoApps");
         empty.textColor = UIColor.secondaryLabelColor;
         empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
         [stack addArrangedSubview:empty];
@@ -491,8 +512,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             NSDictionary *latest = versions.count && [versions.firstObject isKindOfClass:NSDictionary.class] ? versions.firstObject : installAppCopy;
             NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), self.sourceURL);
             if (!downloadURL) {
-                UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Unavailable" message:@"This app does not provide a valid download URL." preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
                 [self presentViewController:alert animated:YES completion:nil];
                 return;
             }
@@ -550,13 +571,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Sources";
+    self.title = LCASL(@"Sources");
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
-    self.searchController.searchBar.placeholder = @"Search apps, developers, or bundle IDs";
+    self.searchController.searchBar.placeholder = LCASL(@"Search");
     self.navigationItem.searchController = self.searchController;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     self.definesPresentationContext = YES;
@@ -717,7 +738,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 
 - (void)addSource {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Add Source" message:@"Enter an AltStore source URL." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"AddSource") message:LCASL(@"AddMessage") preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
         field.placeholder = @"https://example.com/source.json";
         field.keyboardType = UIKeyboardTypeURL;
@@ -725,8 +746,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         field.autocorrectionType = UITextAutocorrectionTypeNo;
     }];
     __weak typeof(self) weakSelf = self;
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Add" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+    [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"Add") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         NSString *value = [alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (!value.length) return;
         if (![value containsString:@"://"]) value = [@"https://" stringByAppendingString:value];
@@ -755,13 +776,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSString *name = LCASString(source[@"name"]) ?: url;
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:name message:url preferredStyle:UIAlertControllerStyleActionSheet];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Refresh" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [self loadSource:url forceRefresh:YES]; }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Remove Source" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
-        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"Remove Source?" message:name preferredStyle:UIAlertControllerStyleAlert];
-        [confirm addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-        [confirm addAction:[UIAlertAction actionWithTitle:@"Remove" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"RemoveSource") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:name preferredStyle:UIAlertControllerStyleAlert];
+        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
         [self presentViewController:confirm animated:YES completion:nil];
     }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     if (sheet.popoverPresentationController) {
         sheet.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItems.firstObject;
     }
@@ -775,13 +796,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     }
 
     UILabel *heading = [UILabel new];
-    heading.text = @"Your Sources";
+    heading.text = LCASL(@"YourSources");
     heading.font = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
     heading.textColor = UIColor.labelColor;
     [self.contentStack addArrangedSubview:heading];
 
     UILabel *description = [UILabel new];
-    description.text = @"Discover and manage apps from your trusted sources.";
+    description.text = LCASL(@"Intro");
     description.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     description.textColor = UIColor.secondaryLabelColor;
     [self.contentStack addArrangedSubview:description];
@@ -800,11 +821,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         symbol.tintColor = UIColor.secondaryLabelColor;
         symbol.translatesAutoresizingMaskIntoConstraints = NO;
         UILabel *title = [UILabel new];
-        title.text = @"No Sources Yet";
+        title.text = LCASL(@"NoSources");
         title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
         title.textAlignment = NSTextAlignmentCenter;
         UILabel *detail = [UILabel new];
-        detail.text = @"Tap + to add an AltStore source.";
+        detail.text = LCASL(@"AddHint");
         detail.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
         detail.textColor = UIColor.secondaryLabelColor;
         detail.textAlignment = NSTextAlignmentCenter;
@@ -855,7 +876,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [card addTarget:self action:@selector(openSource:) forControlEvents:UIControlEventTouchUpInside];
         card.nameLabel.text = name;
         card.subtitleLabel.text = subtitle;
-        card.metaLabel.text = [NSString stringWithFormat:@"%lu apps  ·  %@", (unsigned long)apps.count, [NSURL URLWithString:url].host ?: @"Local source"];
+        card.metaLabel.text = [NSString stringWithFormat:@"%lu apps  ·  %@", (unsigned long)apps.count, [NSURL URLWithString:url].host ?: LCASL(@"LocalSource")];
         if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
 
         NSString *iconString = [data[@"iconURL"] isKindOfClass:NSString.class] ? data[@"iconURL"] : nil;
@@ -874,7 +895,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     }
     if (query.length && visibleCount == 0) {
         UILabel *emptySearch = [UILabel new];
-        emptySearch.text = @"No apps or sources found";
+        emptySearch.text = LCASL(@"NoResults");
         emptySearch.textColor = UIColor.secondaryLabelColor;
         emptySearch.textAlignment = NSTextAlignmentCenter;
         emptySearch.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
