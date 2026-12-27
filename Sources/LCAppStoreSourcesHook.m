@@ -300,23 +300,170 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 @end
 
-@interface LCASSourceDetailViewController : UIViewController <UISearchResultsUpdating>
+@interface LCASAppRowCell : UITableViewCell
+@property (nonatomic, strong) UIImageView *appIcon;
+@property (nonatomic, strong) UILabel *nameLabel;
+@property (nonatomic, strong) UILabel *metadataLabel;
+@property (nonatomic, strong) UILabel *summaryLabel;
+@property (nonatomic, strong) UIButton *openButton;
+@property (nonatomic, strong) UIButton *installButton;
+@property (nonatomic, copy) NSDictionary *app;
+@property (nonatomic, copy) NSString *sourceURL;
+@property (nonatomic, copy) void (^openHandler)(NSDictionary *app);
+@property (nonatomic, copy) void (^installHandler)(NSDictionary *app);
+- (void)configureWithApp:(NSDictionary *)app sourceURL:(NSString *)sourceURL;
+@end
+
+@implementation LCASAppRowCell
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
+    if (!self) return nil;
+    self.selectionStyle = UITableViewCellSelectionStyleNone;
+    self.contentView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    self.contentView.layer.cornerRadius = 18;
+    self.contentView.layer.cornerCurve = kCACornerCurveContinuous;
+    self.contentView.clipsToBounds = YES;
+
+    self.appIcon = [UIImageView new];
+    self.appIcon.translatesAutoresizingMaskIntoConstraints = NO;
+    self.appIcon.contentMode = UIViewContentModeScaleAspectFill;
+    self.appIcon.clipsToBounds = YES;
+    self.appIcon.layer.cornerRadius = 13;
+    self.appIcon.backgroundColor = UIColor.tertiarySystemFillColor;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.appIcon.widthAnchor constraintEqualToConstant:56],
+        [self.appIcon.heightAnchor constraintEqualToConstant:56]
+    ]];
+
+    self.nameLabel = [UILabel new];
+    self.nameLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    self.nameLabel.numberOfLines = 1;
+    self.metadataLabel = [UILabel new];
+    self.metadataLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    self.metadataLabel.textColor = UIColor.secondaryLabelColor;
+    self.metadataLabel.numberOfLines = 1;
+    self.summaryLabel = [UILabel new];
+    self.summaryLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+    self.summaryLabel.textColor = UIColor.tertiaryLabelColor;
+    self.summaryLabel.numberOfLines = 1;
+
+    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[self.nameLabel, self.metadataLabel, self.summaryLabel]];
+    labels.axis = UILayoutConstraintAxisVertical;
+    labels.alignment = UIStackViewAlignmentLeading;
+    labels.spacing = 3;
+    labels.translatesAutoresizingMaskIntoConstraints = NO;
+
+    self.openButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.openButton.translatesAutoresizingMaskIntoConstraints = NO;
+    self.openButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    [self.openButton addTarget:self action:@selector(openTapped) forControlEvents:UIControlEventTouchUpInside];
+
+    UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+    chevron.translatesAutoresizingMaskIntoConstraints = NO;
+    chevron.tintColor = UIColor.tertiaryLabelColor;
+    [chevron.widthAnchor constraintEqualToConstant:9].active = YES;
+    [chevron.heightAnchor constraintEqualToConstant:14].active = YES;
+    [self.openButton addSubview:self.appIcon];
+    [self.openButton addSubview:labels];
+    [self.openButton addSubview:chevron];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.appIcon.leadingAnchor constraintEqualToAnchor:self.openButton.leadingAnchor constant:14],
+        [self.appIcon.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
+        [labels.leadingAnchor constraintEqualToAnchor:self.appIcon.trailingAnchor constant:12],
+        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:chevron.leadingAnchor constant:-8],
+        [labels.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
+        [chevron.trailingAnchor constraintEqualToAnchor:self.openButton.trailingAnchor constant:-8],
+        [chevron.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
+        [self.openButton.heightAnchor constraintGreaterThanOrEqualToConstant:80]
+    ]];
+
+    self.installButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.installButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.installButton setTitle:LCASL(@"Get") forState:UIControlStateNormal];
+    self.installButton.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    [self.installButton setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
+    self.installButton.backgroundColor = UIColor.tertiarySystemFillColor;
+    self.installButton.layer.cornerRadius = 15;
+    self.installButton.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
+    [self.installButton addTarget:self action:@selector(installTapped) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[self.openButton, self.installButton]];
+    actions.axis = UILayoutConstraintAxisHorizontal;
+    actions.alignment = UIStackViewAlignmentCenter;
+    actions.spacing = 8;
+    actions.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.contentView addSubview:actions];
+    [NSLayoutConstraint activateConstraints:@[
+        [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [actions.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [actions.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+        [self.openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
+        [self.installButton.widthAnchor constraintGreaterThanOrEqualToConstant:62]
+    ]];
+    [self.openButton setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [self.openButton setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [self.installButton setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [self.installButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    return self;
+}
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    self.app = nil;
+    self.sourceURL = nil;
+    self.openHandler = nil;
+    self.installHandler = nil;
+    self.appIcon.image = nil;
+    self.nameLabel.text = nil;
+    self.metadataLabel.text = nil;
+    self.summaryLabel.text = nil;
+}
+- (void)configureWithApp:(NSDictionary *)app sourceURL:(NSString *)sourceURL {
+    self.app = app;
+    self.sourceURL = sourceURL;
+    NSString *name = LCASString(app[@"name"]) ?: @"";
+    NSString *developer = LCASString(app[@"developerName"]) ?: LCASString(app[@"bundleIdentifier"]) ?: @"";
+    NSArray *versions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
+    NSDictionary *latest = versions.count && [versions.firstObject isKindOfClass:NSDictionary.class] ? versions.firstObject : nil;
+    NSString *version = LCASString(latest[@"version"]) ?: LCASString(app[@"version"]);
+    self.nameLabel.text = name;
+    self.metadataLabel.text = version.length ? [NSString stringWithFormat:@"%@  ·  %@", developer, version] : developer;
+    self.summaryLabel.text = LCASString(app[@"subtitle"]) ?: LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"";
+    self.openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", name];
+    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"Get %@", name];
+    LCASLoadImage(self.appIcon, LCASString(app[@"iconURL"]), sourceURL);
+}
+- (void)openTapped { if (self.openHandler && self.app) self.openHandler(self.app); }
+- (void)installTapped { if (self.installHandler && self.app) self.installHandler(self.app); }
+@end
+
+@interface LCASSourceDetailViewController : UIViewController <UISearchResultsUpdating, UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, copy) NSString *sourceURL;
 @property (nonatomic, copy) NSDictionary *source;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) void (^refreshHandler)(void);
 @property (nonatomic, copy) void (^removeHandler)(void);
 @property (nonatomic, strong) UISearchController *searchController;
-@property (nonatomic, strong) NSMutableArray<UIView *> *appRows;
-@property (nonatomic, strong) NSMutableArray<NSString *> *appSearchTerms;
+@property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) NSArray<NSDictionary *> *allApps;
+@property (nonatomic, strong) NSArray<NSDictionary *> *filteredApps;
+@property (nonatomic, strong) UIView *tableHeader;
+@property (nonatomic, strong) UILabel *appsSectionLabel;
+@property (nonatomic, assign) NSUInteger searchGeneration;
 @end
 
 @implementation LCASSourceDetailViewController
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.source[@"name"] ?: LCASL(@"Source");
-    self.appRows = [NSMutableArray array];
-    self.appSearchTerms = [NSMutableArray array];
+    self.title = LCASString(self.source[@"name"]) ?: LCASL(@"Source");
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.searchText = @"";
+    NSArray *rawApps = [self.source[@"apps"] isKindOfClass:NSArray.class] ? self.source[@"apps"] : @[];
+    NSMutableArray *validApps = [NSMutableArray arrayWithCapacity:rawApps.count];
+    for (id app in rawApps) if ([app isKindOfClass:NSDictionary.class] && LCASString(app[@"name"]).length) [validApps addObject:app];
+    self.allApps = [validApps copy];
+    self.filteredApps = self.allApps;
+
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
@@ -324,7 +471,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.navigationItem.searchController = self.searchController;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     self.definesPresentationContext = YES;
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
     UIAction *removeAction = [UIAction actionWithTitle:LCASL(@"RemoveSource") image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(__kindof UIAction *action) {
@@ -335,25 +482,43 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     }];
     UIBarButtonItem *menuItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"ellipsis.circle"] menu:[UIMenu menuWithTitle:LCASL(@"Manage") children:@[refreshAction, removeAction]]];
     self.navigationItem.rightBarButtonItems = @[menuItem, refreshItem];
-    UIScrollView *scroll = [UIScrollView new];
-    scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:scroll];
+
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 18, 24, 18);
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
+    self.tableView.rowHeight = 92;
+    self.tableView.estimatedRowHeight = 92;
+    [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAppRowCell"];
+    [self.view addSubview:self.tableView];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
+    self.tableHeader = [self buildSourceHeader];
+    self.tableView.tableHeaderView = self.tableHeader;
+    [self updateHeaderSize];
+    UILabel *empty = [UILabel new];
+    empty.text = LCASL(@"NoResults");
+    empty.textColor = UIColor.secondaryLabelColor;
+    empty.textAlignment = NSTextAlignmentCenter;
+    empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    self.tableView.backgroundView = empty;
+    empty.hidden = self.filteredApps.count > 0;
+}
+- (UIView *)buildSourceHeader {
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
-    stack.spacing = 16;
+    stack.spacing = 14;
+    stack.layoutMargins = UIEdgeInsetsMake(12, 0, 16, 0);
+    stack.layoutMarginsRelativeArrangement = YES;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:stack];
-    [NSLayoutConstraint activateConstraints:@[
-        [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],
-        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
-        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:20],
-        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-28],
-        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
-    ]];
+
     UIStackView *hero = [UIStackView new];
     hero.axis = UILayoutConstraintAxisHorizontal;
     hero.alignment = UIStackViewAlignmentCenter;
@@ -364,8 +529,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     icon.clipsToBounds = YES;
     icon.layer.cornerRadius = 18;
     icon.backgroundColor = UIColor.tertiarySystemFillColor;
-    [icon.widthAnchor constraintEqualToConstant:72].active = YES;
-    [icon.heightAnchor constraintEqualToConstant:72].active = YES;
+    [NSLayoutConstraint activateConstraints:@[[icon.widthAnchor constraintEqualToConstant:72],[icon.heightAnchor constraintEqualToConstant:72]]];
     [hero addArrangedSubview:icon];
     UIStackView *headings = [UIStackView new];
     headings.axis = UILayoutConstraintAxisVertical;
@@ -377,15 +541,16 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [headings addArrangedSubview:name];
     NSString *identifier = LCASString(self.source[@"identifier"]);
     if (identifier.length) {
-        UILabel *idLabel = [UILabel new];
-        idLabel.text = identifier;
-        idLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
-        idLabel.textColor = UIColor.secondaryLabelColor;
-        [headings addArrangedSubview:idLabel];
+        UILabel *label = [UILabel new];
+        label.text = identifier;
+        label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+        label.textColor = UIColor.secondaryLabelColor;
+        [headings addArrangedSubview:label];
     }
     [hero addArrangedSubview:headings];
     [stack addArrangedSubview:hero];
-    LCASLoadImage(icon, self.source[@"iconURL"], self.sourceURL);
+    LCASLoadImage(icon, LCASString(self.source[@"iconURL"]), self.sourceURL);
+
     NSString *subtitle = LCASString(self.source[@"subtitle"]);
     if (subtitle.length) {
         UILabel *label = [UILabel new]; label.text = subtitle; label.numberOfLines = 0;
@@ -407,190 +572,77 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [link addTarget:self action:@selector(openWebsite) forControlEvents:UIControlEventTouchUpInside];
         [stack addArrangedSubview:link];
     }
-    NSArray *apps = [self.source[@"apps"] isKindOfClass:NSArray.class] ? self.source[@"apps"] : @[];
-    UILabel *section = [UILabel new];
-    section.text = [NSString stringWithFormat:LCASL(@"AppsSection"), (unsigned long)apps.count];
-    section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
-    [stack addArrangedSubview:section];
-    if (!apps.count) {
-        UILabel *empty = [UILabel new];
-        empty.text = LCASL(@"NoApps");
-        empty.textColor = UIColor.secondaryLabelColor;
-        empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-        [stack addArrangedSubview:empty];
+    self.appsSectionLabel = [UILabel new];
+    self.appsSectionLabel.text = [NSString stringWithFormat:LCASL(@"AppsSection"), (unsigned long)self.allApps.count];
+    self.appsSectionLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
+    [stack addArrangedSubview:self.appsSectionLabel];
+    return stack;
+}
+- (void)updateHeaderSize {
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (width <= 0) return;
+    self.tableHeader.frame = CGRectMake(0, 0, width, 1);
+    CGSize size = [self.tableHeader systemLayoutSizeFittingSize:CGSizeMake(width, UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+    self.tableHeader.frame = CGRectMake(0, 0, width, ceil(size.height));
+    self.tableView.tableHeaderView = self.tableHeader;
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self updateHeaderSize];
+}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.filteredApps.count; }
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
+    NSDictionary *app = self.filteredApps[indexPath.row];
+    [cell configureWithApp:app sourceURL:self.sourceURL];
+    __weak typeof(self) weakSelf = self;
+    cell.openHandler = ^(NSDictionary *selectedApp) {
+        LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+        detail.app = selectedApp;
+        detail.sourceURL = weakSelf.sourceURL;
+        [weakSelf.navigationController pushViewController:detail animated:YES];
+    };
+    cell.installHandler = ^(NSDictionary *selectedApp) { [weakSelf installApp:selectedApp]; };
+    return cell;
+}
+- (void)installApp:(NSDictionary *)app {
+    NSArray *versions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
+    NSDictionary *latest = versions.count && [versions.firstObject isKindOfClass:NSDictionary.class] ? versions.firstObject : app;
+    NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), self.sourceURL);
+    if (!downloadURL) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
     }
-    NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
-    for (NSDictionary *app in apps) {
-        if (![app isKindOfClass:NSDictionary.class] || ![app[@"name"] isKindOfClass:NSString.class]) continue;
-        NSString *nameValue = LCASString(app[@"name"]) ?: @"";
-        NSString *developerValue = LCASString(app[@"developerName"]) ?: @"";
-        NSString *bundleValue = LCASString(app[@"bundleIdentifier"]) ?: @"";
-        NSString *subtitleValue = LCASString(app[@"subtitle"]) ?: @"";
-        if (query.length && ![nameValue.lowercaseString containsString:query] &&
-            ![developerValue.lowercaseString containsString:query] &&
-            ![bundleValue.lowercaseString containsString:query] &&
-            ![subtitleValue.lowercaseString containsString:query]) continue;
-
-        // App Store-style app row: tappable app information on the left, GET on the right.
-        UIView *row = [UIView new];
-        row.accessibilityLabel = [[@[nameValue, developerValue, bundleValue, subtitleValue] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id value, NSDictionary *bindings) { return [value isKindOfClass:NSString.class] && [value length] > 0; }]] componentsJoinedByString:@" "];
-        [self.appRows addObject:row];
-        [self.appSearchTerms addObject:row.accessibilityLabel.lowercaseString ?: @""];
-        row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        row.layer.cornerRadius = 18;
-        row.layer.cornerCurve = kCACornerCurveContinuous;
-        row.clipsToBounds = YES;
-
-        UIButton *openButton = [UIButton buttonWithType:UIButtonTypeSystem];
-        openButton.translatesAutoresizingMaskIntoConstraints = NO;
-        openButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-        openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", nameValue];
-
-        UIStackView *appContent = [UIStackView new];
-        appContent.axis = UILayoutConstraintAxisHorizontal;
-        appContent.alignment = UIStackViewAlignmentCenter;
-        appContent.spacing = 12;
-        appContent.translatesAutoresizingMaskIntoConstraints = NO;
-        appContent.userInteractionEnabled = NO;
-
-        UIImageView *appIcon = [UIImageView new];
-        appIcon.translatesAutoresizingMaskIntoConstraints = NO;
-        appIcon.contentMode = UIViewContentModeScaleAspectFill;
-        appIcon.clipsToBounds = YES;
-        appIcon.layer.cornerRadius = 13;
-        appIcon.backgroundColor = UIColor.tertiarySystemFillColor;
-        [appIcon.widthAnchor constraintEqualToConstant:56].active = YES;
-        [appIcon.heightAnchor constraintEqualToConstant:56].active = YES;
-        [appContent addArrangedSubview:appIcon];
-        LCASLoadImage(appIcon, LCASString(app[@"iconURL"]), self.sourceURL);
-
-        UIStackView *textStack = [UIStackView new];
-        textStack.axis = UILayoutConstraintAxisVertical;
-        textStack.alignment = UIStackViewAlignmentLeading;
-        textStack.spacing = 3;
-        textStack.translatesAutoresizingMaskIntoConstraints = NO;
-
-        UILabel *appName = [UILabel new];
-        appName.text = nameValue;
-        appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-        appName.textColor = UIColor.labelColor;
-        appName.numberOfLines = 1;
-        [textStack addArrangedSubview:appName];
-
-        NSDictionary *versions = nil;
-        NSArray *appVersions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
-        if (appVersions.count && [appVersions.firstObject isKindOfClass:NSDictionary.class]) versions = appVersions.firstObject;
-        NSString *versionValue = LCASString(versions[@"version"]) ?: LCASString(app[@"version"]);
-        NSString *developerLine = developerValue.length ? developerValue : bundleValue;
-        if (versionValue.length) {
-            developerLine = developerLine.length ? [NSString stringWithFormat:@"%@  ·  %@", developerLine, versionValue] : versionValue;
-        }
-        UILabel *metadata = [UILabel new];
-        metadata.text = developerLine;
-        metadata.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
-        metadata.textColor = UIColor.secondaryLabelColor;
-        metadata.numberOfLines = 1;
-        [textStack addArrangedSubview:metadata];
-
-        NSString *summaryValue = subtitleValue.length ? subtitleValue :
-            (LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"");
-        if (summaryValue.length) {
-            UILabel *summary = [UILabel new];
-            summary.text = summaryValue;
-            summary.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
-            summary.textColor = UIColor.tertiaryLabelColor;
-            summary.numberOfLines = 1;
-            [textStack addArrangedSubview:summary];
-        }
-        [textStack setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-        [appContent addArrangedSubview:textStack];
-
-        UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-        chevron.translatesAutoresizingMaskIntoConstraints = NO;
-        chevron.tintColor = UIColor.tertiaryLabelColor;
-        [chevron.widthAnchor constraintEqualToConstant:9].active = YES;
-        [chevron.heightAnchor constraintEqualToConstant:14].active = YES;
-        [appContent addArrangedSubview:chevron];
-
-        [openButton addSubview:appContent];
-        [NSLayoutConstraint activateConstraints:@[
-            [appContent.leadingAnchor constraintEqualToAnchor:openButton.leadingAnchor constant:14],
-            [appContent.trailingAnchor constraintEqualToAnchor:openButton.trailingAnchor constant:-8],
-            [appContent.topAnchor constraintEqualToAnchor:openButton.topAnchor constant:12],
-            [appContent.bottomAnchor constraintEqualToAnchor:openButton.bottomAnchor constant:-12]
-        ]];
-
-        NSDictionary *appCopy = [app copy];
-        [openButton addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) {
-            LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
-            detail.app = appCopy;
-            detail.sourceURL = self.sourceURL;
-            [self.navigationController pushViewController:detail animated:YES];
-        }] forControlEvents:UIControlEventTouchUpInside];
-
-        UIButton *installButton = [UIButton buttonWithType:UIButtonTypeSystem];
-        installButton.translatesAutoresizingMaskIntoConstraints = NO;
-        [installButton setTitle:LCASL(@"Get") forState:UIControlStateNormal];
-        installButton.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-        [installButton setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
-        installButton.backgroundColor = UIColor.tertiarySystemFillColor;
-        installButton.layer.cornerRadius = 15;
-        installButton.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
-        installButton.accessibilityLabel = [NSString stringWithFormat:@"Get %@", nameValue];
-
-        NSDictionary *installAppCopy = [app copy];
-        [installButton addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) {
-            NSArray *versions = [installAppCopy[@"versions"] isKindOfClass:NSArray.class] ? installAppCopy[@"versions"] : @[];
-            NSDictionary *latest = versions.count && [versions.firstObject isKindOfClass:NSDictionary.class] ? versions.firstObject : installAppCopy;
-            NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), self.sourceURL);
-            if (!downloadURL) {
-                UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
-                [self presentViewController:alert animated:YES completion:nil];
-                return;
-            }
-            Class helper = objc_getClass("LCUITweakHelper");
-            SEL selectTab = NSSelectorFromString(@"selectTab:");
-            if (helper && [helper respondsToSelector:selectTab]) {
-                ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
-            }
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
-            });
-        }] forControlEvents:UIControlEventTouchUpInside];
-
-        UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[openButton, installButton]];
-        actions.axis = UILayoutConstraintAxisHorizontal;
-        actions.alignment = UIStackViewAlignmentCenter;
-        actions.spacing = 8;
-        actions.translatesAutoresizingMaskIntoConstraints = NO;
-        [row addSubview:actions];
-        [NSLayoutConstraint activateConstraints:@[
-            [actions.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
-            [actions.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
-            [actions.topAnchor constraintEqualToAnchor:row.topAnchor],
-            [actions.bottomAnchor constraintEqualToAnchor:row.bottomAnchor],
-            [openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
-            [installButton.widthAnchor constraintGreaterThanOrEqualToConstant:62]
-        ]];
-        [openButton setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-        [openButton setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-        [installButton setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-        [installButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-        [stack addArrangedSubview:row];
-    }
+    Class helper = objc_getClass("LCUITweakHelper");
+    SEL selectTab = NSSelectorFromString(@"selectTab:");
+    if (helper && [helper respondsToSelector:selectTab]) ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
+    });
 }
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
     NSString *query = [searchController.searchBar.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
-    for (NSUInteger index = 0; index < self.appRows.count; index++) {
-        UIView *row = self.appRows[index];
-        NSString *term = index < self.appSearchTerms.count ? self.appSearchTerms[index] : @"";
-        row.hidden = query.length && ![term containsString:query];
-    }
+    NSUInteger generation = ++self.searchGeneration;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation != self.searchGeneration) return;
+        if (!query.length) { self.filteredApps = self.allApps; }
+        else {
+            NSMutableArray *matches = [NSMutableArray array];
+            for (NSDictionary *app in self.allApps) {
+                NSString *terms = [[@[LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"", LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @"", LCASString(app[@"localizedDescription"]) ?: @""] componentsJoinedByString:@" "] lowercaseString];
+                if ([terms containsString:query]) [matches addObject:app];
+            }
+            self.filteredApps = matches;
+        }
+        [self.tableView reloadData];
+        if ([self.tableView.backgroundView isKindOfClass:UILabel.class]) ((UILabel *)self.tableView.backgroundView).hidden = self.filteredApps.count > 0;
+    });
 }
 - (void)refreshSource { if (self.refreshHandler) self.refreshHandler(); }
 - (void)openWebsite {
-    NSURL *url = LCASResolveURL(self.source[@"website"], self.sourceURL);
+    NSURL *url = LCASResolveURL(LCASString(self.source[@"website"]), self.sourceURL);
     if (url) [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
 }
 @end
