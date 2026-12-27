@@ -17,6 +17,7 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UILabel *metaLabel;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, strong) UIImageView *chevronView;
 @property (nonatomic, copy) NSString *sourceURL;
 @end
 
@@ -57,12 +58,18 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         _spinner.translatesAutoresizingMaskIntoConstraints = NO;
         _spinner.hidesWhenStopped = YES;
 
+        _chevronView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+        _chevronView.translatesAutoresizingMaskIntoConstraints = NO;
+        _chevronView.tintColor = [UIColor tertiaryLabelColor];
+        _chevronView.contentMode = UIViewContentModeScaleAspectFit;
+
         UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[_nameLabel, _subtitleLabel, _metaLabel]];
         labels.axis = UILayoutConstraintAxisVertical;
         labels.spacing = 4;
         labels.translatesAutoresizingMaskIntoConstraints = NO;
+        [labels setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
 
-        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[_iconView, labels, _spinner]];
+        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[_iconView, labels, _spinner, _chevronView]];
         row.axis = UILayoutConstraintAxisHorizontal;
         row.alignment = UIStackViewAlignmentCenter;
         row.spacing = 12;
@@ -72,6 +79,8 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         [NSLayoutConstraint activateConstraints:@[
             [_iconView.widthAnchor constraintEqualToConstant:56],
             [_iconView.heightAnchor constraintEqualToConstant:56],
+            [_chevronView.widthAnchor constraintEqualToConstant:10],
+            [_chevronView.heightAnchor constraintEqualToConstant:16],
             [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:14],
             [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-14],
             [row.topAnchor constraintEqualToAnchor:self.topAnchor constant:14],
@@ -372,7 +381,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [copy addArrangedSubview:appName]; [copy addArrangedSubview:appSub];
         [line addArrangedSubview:copy];
         UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+        chevron.translatesAutoresizingMaskIntoConstraints = NO;
         chevron.tintColor = UIColor.tertiaryLabelColor;
+        chevron.contentMode = UIViewContentModeScaleAspectFit;
+        [chevron setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [chevron setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [chevron.widthAnchor constraintEqualToConstant:10].active = YES;
+        [chevron.heightAnchor constraintEqualToConstant:16].active = YES;
+        [copy setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
         [line addArrangedSubview:chevron];
         [row addSubview:line];
         line.translatesAutoresizingMaskIntoConstraints = NO;
@@ -700,28 +716,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             [imageTask resume];
         }
 
-        UIButton *menu = [UIButton buttonWithType:UIButtonTypeSystem];
-        [menu setImage:[UIImage systemImageNamed:@"ellipsis"] forState:UIControlStateNormal];
-        menu.tintColor = UIColor.secondaryLabelColor;
-        menu.translatesAutoresizingMaskIntoConstraints = NO;
-        [menu.widthAnchor constraintEqualToConstant:32].active = YES;
-        [menu.heightAnchor constraintEqualToConstant:32].active = YES;
-        [menu addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) { [self showActionsForSource:url]; }] forControlEvents:UIControlEventTouchUpInside];
-
-        UIView *container = [UIView new];
-        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[card, menu]];
-        row.axis = UILayoutConstraintAxisHorizontal;
-        row.alignment = UIStackViewAlignmentCenter;
-        row.spacing = 8;
-        row.translatesAutoresizingMaskIntoConstraints = NO;
-        [container addSubview:row];
-        [NSLayoutConstraint activateConstraints:@[
-            [row.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-            [row.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-            [row.topAnchor constraintEqualToAnchor:container.topAnchor],
-            [row.bottomAnchor constraintEqualToAnchor:container.bottomAnchor]
-        ]];
-        [self.contentStack addArrangedSubview:container];
+        [self.contentStack addArrangedSubview:card];
     }
 }
 @end
