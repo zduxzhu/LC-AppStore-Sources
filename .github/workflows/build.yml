@@ -1,0 +1,23 @@
+name: Build Dylib
+
+on:
+  push:
+    branches:
+      - test/hook-validation
+  pull_request:
+    branches:
+      - test/hook-validation
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64 Dylib
+        run: make
+      - name: Upload Dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: LC-AppStore-Sources-hook-validation
+          path: build/LC-AppStore-Sources.dylib
