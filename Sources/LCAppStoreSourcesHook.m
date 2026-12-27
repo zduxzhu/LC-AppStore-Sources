@@ -10,7 +10,7 @@ static LCRegisterTabBarItemIMP originalRegisterTabBarItem = NULL;
 static NSString * const LCASDefaultsKey = @"LCAltStoreSourceURLs";
 static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 
-@interface LCASSourceCard : UIView
+@interface LCASSourceCard : UIControl
 @property (nonatomic, strong) UIImageView *iconView;
 @property (nonatomic, strong) UILabel *nameLabel;
 @property (nonatomic, strong) UILabel *subtitleLabel;
@@ -79,6 +79,322 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         [labels setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     }
     return self;
+}
+@end
+
+
+static NSURL *LCASResolveURL(NSString *value, NSString *base) {
+    if (![value isKindOfClass:NSString.class] || value.length == 0) return nil;
+    NSURL *absolute = [NSURL URLWithString:value];
+    if (absolute.scheme.length) return absolute;
+    return [NSURL URLWithString:value relativeToURL:[NSURL URLWithString:base]].absoluteURL;
+}
+
+static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
+    NSURL *url = LCASResolveURL(value, base);
+    if (!url) return;
+    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        UIImage *image = data ? [UIImage imageWithData:data] : nil;
+        if (image) dispatch_async(dispatch_get_main_queue(), ^{ view.image = image; });
+    }];
+    [task resume];
+}
+
+@interface LCASAppDetailViewController : UIViewController
+@property (nonatomic, copy) NSDictionary *app;
+@property (nonatomic, copy) NSString *sourceURL;
+@end
+
+@implementation LCASAppDetailViewController
+- (UILabel *)label:(NSString *)text style:(UIFontTextStyle)style color:(UIColor *)color {
+    UILabel *label = [UILabel new];
+    label.text = text ?: @"";
+    label.font = [UIFont preferredFontForTextStyle:style];
+    label.textColor = color;
+    label.numberOfLines = 0;
+    return label;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = self.app[@"name"] ?: @"App";
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:scroll];
+    UIStackView *stack = [UIStackView new];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 14;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
+        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-32],
+        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]
+    ]];
+    UIStackView *hero = [[UIStackView alloc] initWithArrangedSubviews:@[]];
+    hero.axis = UILayoutConstraintAxisHorizontal;
+    hero.alignment = UIStackViewAlignmentCenter;
+    hero.spacing = 16;
+    UIImageView *icon = [UIImageView new];
+    icon.translatesAutoresizingMaskIntoConstraints = NO;
+    icon.contentMode = UIViewContentModeScaleAspectFill;
+    icon.clipsToBounds = YES;
+    icon.layer.cornerRadius = 20;
+    icon.backgroundColor = UIColor.tertiarySystemFillColor;
+    [icon.widthAnchor constraintEqualToConstant:88].active = YES;
+    [icon.heightAnchor constraintEqualToConstant:88].active = YES;
+    [hero addArrangedSubview:icon];
+    UIStackView *titles = [UIStackView new];
+    titles.axis = UILayoutConstraintAxisVertical;
+    titles.spacing = 5;
+    [titles addArrangedSubview:[self label:self.app[@"name"] style:UIFontTextStyleTitle2 color:UIColor.labelColor]];
+    [titles addArrangedSubview:[self label:self.app[@"developerName"] ?: self.app[@"bundleIdentifier"] style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor]];
+    [hero addArrangedSubview:titles];
+    [stack addArrangedSubview:hero];
+    LCASLoadImage(icon, self.app[@"iconURL"], self.sourceURL);
+
+    NSDictionary *latest = nil;
+    NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
+    if (versions.count) latest = versions.firstObject;
+    if (!latest) latest = self.app;
+    NSString *version = latest[@"version"] ?: @"Version unavailable";
+    NSString *bundle = self.app[@"bundleIdentifier"] ?: @"";
+    NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
+    [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
+    if ([self.app[@"beta"] boolValue]) {
+        UILabel *beta = [self label:@"BETA" style:UIFontTextStyleCaption1 color:UIColor.systemOrangeColor];
+        beta.font = [UIFont boldSystemFontOfSize:12];
+        [stack addArrangedSubview:beta];
+    }
+    NSString *subtitle = self.app[@"subtitle"];
+    if (subtitle.length) [stack addArrangedSubview:[self label:subtitle style:UIFontTextStyleHeadline color:UIColor.labelColor]];
+    NSString *description = self.app[@"localizedDescription"] ?: self.app[@"versionDescription"];
+    if (description.length) {
+        [stack addArrangedSubview:[self label:@"About This App" style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        [stack addArrangedSubview:[self label:description style:UIFontTextStyleBody color:UIColor.secondaryLabelColor]];
+    }
+    NSArray *screenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
+    if (screenshots.count) {
+        [stack addArrangedSubview:[self label:@"Screenshots" style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        UIScrollView *gallery = [UIScrollView new];
+        gallery.showsHorizontalScrollIndicator = NO;
+        UIStackView *images = [UIStackView new];
+        images.axis = UILayoutConstraintAxisHorizontal;
+        images.spacing = 10;
+        for (NSString *url in screenshots) {
+            UIImageView *shot = [UIImageView new];
+            shot.frame = CGRectMake(0, 0, 210, 390);
+            shot.translatesAutoresizingMaskIntoConstraints = NO;
+            shot.contentMode = UIViewContentModeScaleAspectFill;
+            shot.clipsToBounds = YES;
+            shot.layer.cornerRadius = 14;
+            shot.backgroundColor = UIColor.tertiarySystemFillColor;
+            [shot.widthAnchor constraintEqualToConstant:210].active = YES;
+            [shot.heightAnchor constraintEqualToConstant:390].active = YES;
+            [images addArrangedSubview:shot];
+            LCASLoadImage(shot, url, self.sourceURL);
+        }
+        [gallery addSubview:images];
+        images.translatesAutoresizingMaskIntoConstraints = NO;
+        [NSLayoutConstraint activateConstraints:@[
+            [images.leadingAnchor constraintEqualToAnchor:gallery.contentLayoutGuide.leadingAnchor],
+            [images.trailingAnchor constraintEqualToAnchor:gallery.contentLayoutGuide.trailingAnchor],
+            [images.topAnchor constraintEqualToAnchor:gallery.contentLayoutGuide.topAnchor],
+            [images.bottomAnchor constraintEqualToAnchor:gallery.contentLayoutGuide.bottomAnchor],
+            [images.heightAnchor constraintEqualToAnchor:gallery.frameLayoutGuide.heightAnchor]
+        ]];
+        [gallery.heightAnchor constraintEqualToConstant:390].active = YES;
+        [stack addArrangedSubview:gallery];
+    }
+    UIButton *install = [UIButton buttonWithType:UIButtonTypeSystem];
+    [install setTitle:@"Install" forState:UIControlStateNormal];
+    install.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    [install setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    install.backgroundColor = UIColor.systemBlueColor;
+    install.layer.cornerRadius = 14;
+    install.contentEdgeInsets = UIEdgeInsetsMake(14, 24, 14, 24);
+    [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:install];
+}
+- (void)installApp {
+    NSDictionary *latest = nil;
+    NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
+    if (versions.count) latest = versions.firstObject;
+    if (!latest) latest = self.app;
+    NSString *download = latest[@"downloadURL"];
+    NSURL *downloadURL = LCASResolveURL(download, self.sourceURL);
+    if (!downloadURL) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Unavailable" message:@"This app does not provide a valid download URL." preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    Class helper = objc_getClass("LCUITweakHelper");
+    SEL selectTab = NSSelectorFromString(@"selectTab:");
+    if (helper && [helper respondsToSelector:selectTab]) {
+        ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@"url": downloadURL}];
+    });
+}
+@end
+
+@interface LCASSourceDetailViewController : UIViewController
+@property (nonatomic, copy) NSString *sourceURL;
+@property (nonatomic, copy) NSDictionary *source;
+@property (nonatomic, copy) void (^refreshHandler)(void);
+@end
+
+@implementation LCASSourceDetailViewController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = self.source[@"name"] ?: @"Source";
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:scroll];
+    UIStackView *stack = [UIStackView new];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 16;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],
+        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:20],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-28],
+        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
+    ]];
+    UIStackView *hero = [UIStackView new];
+    hero.axis = UILayoutConstraintAxisHorizontal;
+    hero.alignment = UIStackViewAlignmentCenter;
+    hero.spacing = 14;
+    UIImageView *icon = [UIImageView new];
+    icon.translatesAutoresizingMaskIntoConstraints = NO;
+    icon.contentMode = UIViewContentModeScaleAspectFill;
+    icon.clipsToBounds = YES;
+    icon.layer.cornerRadius = 18;
+    icon.backgroundColor = UIColor.tertiarySystemFillColor;
+    [icon.widthAnchor constraintEqualToConstant:72].active = YES;
+    [icon.heightAnchor constraintEqualToConstant:72].active = YES;
+    [hero addArrangedSubview:icon];
+    UIStackView *headings = [UIStackView new];
+    headings.axis = UILayoutConstraintAxisVertical;
+    headings.spacing = 5;
+    UILabel *name = [UILabel new];
+    name.text = self.source[@"name"] ?: @"Unnamed Source";
+    name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+    name.numberOfLines = 2;
+    [headings addArrangedSubview:name];
+    NSString *identifier = self.source[@"identifier"];
+    if (identifier.length) {
+        UILabel *idLabel = [UILabel new];
+        idLabel.text = identifier;
+        idLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+        idLabel.textColor = UIColor.secondaryLabelColor;
+        [headings addArrangedSubview:idLabel];
+    }
+    [hero addArrangedSubview:headings];
+    [stack addArrangedSubview:hero];
+    LCASLoadImage(icon, self.source[@"iconURL"], self.sourceURL);
+    NSString *subtitle = self.source[@"subtitle"];
+    if (subtitle.length) {
+        UILabel *label = [UILabel new]; label.text = subtitle; label.numberOfLines = 0;
+        label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+        [stack addArrangedSubview:label];
+    }
+    NSString *description = self.source[@"description"];
+    if (description.length) {
+        UILabel *label = [UILabel new]; label.text = description; label.numberOfLines = 0;
+        label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+        label.textColor = UIColor.secondaryLabelColor;
+        [stack addArrangedSubview:label];
+    }
+    NSString *website = self.source[@"website"];
+    if (website.length) {
+        UIButton *link = [UIButton buttonWithType:UIButtonTypeSystem];
+        [link setTitle:website forState:UIControlStateNormal];
+        link.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        [link addTarget:self action:@selector(openWebsite) forControlEvents:UIControlEventTouchUpInside];
+        [stack addArrangedSubview:link];
+    }
+    NSArray *apps = [self.source[@"apps"] isKindOfClass:NSArray.class] ? self.source[@"apps"] : @[];
+    UILabel *section = [UILabel new];
+    section.text = [NSString stringWithFormat:@"Apps  ·  %lu", (unsigned long)apps.count];
+    section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
+    [stack addArrangedSubview:section];
+    if (!apps.count) {
+        UILabel *empty = [UILabel new];
+        empty.text = @"This source does not contain any apps.";
+        empty.textColor = UIColor.secondaryLabelColor;
+        empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+        [stack addArrangedSubview:empty];
+    }
+    for (NSDictionary *app in apps) {
+        if (![app isKindOfClass:NSDictionary.class] || ![app[@"name"] isKindOfClass:NSString.class]) continue;
+        UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
+        row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        row.layer.cornerRadius = 16;
+        row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        row.contentEdgeInsets = UIEdgeInsetsMake(12, 12, 12, 12);
+        UIStackView *line = [UIStackView new];
+        line.axis = UILayoutConstraintAxisHorizontal;
+        line.alignment = UIStackViewAlignmentCenter;
+        line.spacing = 12;
+        UIImageView *appIcon = [UIImageView new];
+        appIcon.translatesAutoresizingMaskIntoConstraints = NO;
+        appIcon.contentMode = UIViewContentModeScaleAspectFill;
+        appIcon.clipsToBounds = YES;
+        appIcon.layer.cornerRadius = 12;
+        appIcon.backgroundColor = UIColor.tertiarySystemFillColor;
+        [appIcon.widthAnchor constraintEqualToConstant:52].active = YES;
+        [appIcon.heightAnchor constraintEqualToConstant:52].active = YES;
+        [line addArrangedSubview:appIcon];
+        LCASLoadImage(appIcon, app[@"iconURL"], self.sourceURL);
+        UIStackView *copy = [UIStackView new];
+        copy.axis = UILayoutConstraintAxisVertical;
+        copy.spacing = 4;
+        UILabel *appName = [UILabel new]; appName.text = app[@"name"]; appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]; appName.textColor = UIColor.labelColor;
+        UILabel *appSub = [UILabel new]; appSub.text = app[@"subtitle"] ?: app[@"developerName"] ?: app[@"bundleIdentifier"]; appSub.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1]; appSub.textColor = UIColor.secondaryLabelColor;
+        [copy addArrangedSubview:appName]; [copy addArrangedSubview:appSub];
+        [line addArrangedSubview:copy];
+        UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+        chevron.tintColor = UIColor.tertiaryLabelColor;
+        [line addArrangedSubview:chevron];
+        [row addSubview:line];
+        line.translatesAutoresizingMaskIntoConstraints = NO;
+        [NSLayoutConstraint activateConstraints:@[
+            [line.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:12],
+            [line.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
+            [line.topAnchor constraintEqualToAnchor:row.topAnchor constant:12],
+            [line.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-12]
+        ]];
+        NSDictionary *appCopy = [app copy];
+        [row addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) {
+            LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+            detail.app = appCopy;
+            detail.sourceURL = self.sourceURL;
+            [self.navigationController pushViewController:detail animated:YES];
+        }] forControlEvents:UIControlEventTouchUpInside];
+        [stack addArrangedSubview:row];
+    }
+}
+- (void)refreshSource { if (self.refreshHandler) self.refreshHandler(); }
+- (void)openWebsite {
+    NSURL *url = LCASResolveURL(self.source[@"website"], self.sourceURL);
+    if (url) [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
 }
 @end
 
@@ -226,6 +542,18 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
     [task resume];
 }
 
+
+- (void)openSource:(LCASSourceCard *)card {
+    NSString *url = card.sourceURL;
+    if (!url.length) return;
+    LCASSourceDetailViewController *detail = [LCASSourceDetailViewController new];
+    detail.sourceURL = url;
+    detail.source = self.sourceData[url] ?: @{@"name": card.nameLabel.text ?: @"Source", @"apps": @[]};
+    __weak typeof(self) weakSelf = self;
+    detail.refreshHandler = ^{ [weakSelf loadSource:url forceRefresh:YES]; };
+    [self.navigationController pushViewController:detail animated:YES];
+}
+
 - (void)refreshAll {
     if (self.sourceURLs.count == 0) {
         [self.refreshControl endRefreshing];
@@ -351,6 +679,9 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 
         LCASSourceCard *card = [LCASSourceCard new];
         card.sourceURL = url;
+        card.accessibilityTraits = UIAccessibilityTraitButton;
+        card.accessibilityLabel = [NSString stringWithFormat:@"%@, %@ apps", name, @(apps.count)];
+        [card addTarget:self action:@selector(openSource:) forControlEvents:UIControlEventTouchUpInside];
         card.nameLabel.text = name;
         card.subtitleLabel.text = subtitle;
         card.metaLabel.text = [NSString stringWithFormat:@"%lu apps  ·  %@", (unsigned long)apps.count, [NSURL URLWithString:url].host ?: @"Local source"];
