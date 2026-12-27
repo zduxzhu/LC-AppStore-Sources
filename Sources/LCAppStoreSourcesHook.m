@@ -277,7 +277,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:@"Refresh Source" image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
-    UIAction *removeAction = [UIAction actionWithTitle:@"Remove Source" image:[UIImage systemImageNamed:@"trash"] identifier:nil attributes:UIMenuElementAttributesDestructive handler:^(__kindof UIAction *action) {
+    UIAction *removeAction = [UIAction actionWithTitle:@"Remove Source" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(__kindof UIAction *action) {
         UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"Remove Source?" message:@"This source will be removed from your library." preferredStyle:UIAlertControllerStyleAlert];
         [confirm addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
         [confirm addAction:[UIAlertAction actionWithTitle:@"Remove" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { if (self.removeHandler) self.removeHandler(); [self.navigationController popViewControllerAnimated:YES]; }]];
