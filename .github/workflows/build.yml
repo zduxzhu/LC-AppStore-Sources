@@ -9,6 +9,10 @@ on:
       - test/hook-validation
   workflow_dispatch:
 
+concurrency:
+  group: lc-appstore-sources-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-latest
