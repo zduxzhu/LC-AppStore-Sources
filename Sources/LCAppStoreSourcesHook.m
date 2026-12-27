@@ -267,6 +267,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @property (nonatomic, copy) NSDictionary *source;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) void (^refreshHandler)(void);
+@property (nonatomic, copy) void (^removeHandler)(void);
 @end
 
 @implementation LCASSourceDetailViewController
@@ -274,7 +275,16 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [super viewDidLoad];
     self.title = self.source[@"name"] ?: @"Source";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
+    UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
+    UIAction *refreshAction = [UIAction actionWithTitle:@"Refresh Source" image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
+    UIAction *removeAction = [UIAction actionWithTitle:@"Remove Source" image:[UIImage systemImageNamed:@"trash"] identifier:nil attributes:UIMenuElementAttributesDestructive handler:^(__kindof UIAction *action) {
+        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"Remove Source?" message:@"This source will be removed from your library." preferredStyle:UIAlertControllerStyleAlert];
+        [confirm addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+        [confirm addAction:[UIAlertAction actionWithTitle:@"Remove" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { if (self.removeHandler) self.removeHandler(); [self.navigationController popViewControllerAnimated:YES]; }]];
+        [self presentViewController:confirm animated:YES completion:nil];
+    }];
+    UIBarButtonItem *menuItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"ellipsis.circle"] menu:[UIMenu menuWithTitle:@"Manage Source" children:@[refreshAction, removeAction]]];
+    self.navigationItem.rightBarButtonItems = @[menuItem, refreshItem];
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:scroll];
@@ -646,6 +656,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     detail.searchText = self.searchText ?: @"";
     __weak typeof(self) weakSelf = self;
     detail.refreshHandler = ^{ [weakSelf loadSource:url forceRefresh:YES]; };
+    detail.removeHandler = ^{ [weakSelf removeSource:url]; };
     [self.navigationController pushViewController:detail animated:YES];
 }
 
