@@ -300,18 +300,30 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 @end
 
-@interface LCASSourceDetailViewController : UIViewController
+@interface LCASSourceDetailViewController : UIViewController <UISearchResultsUpdating>
 @property (nonatomic, copy) NSString *sourceURL;
 @property (nonatomic, copy) NSDictionary *source;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) void (^refreshHandler)(void);
 @property (nonatomic, copy) void (^removeHandler)(void);
+@property (nonatomic, strong) UISearchController *searchController;
+@property (nonatomic, strong) NSMutableArray<UIView *> *appRows;
+@property (nonatomic, strong) NSMutableArray<NSString *> *appSearchTerms;
 @end
 
 @implementation LCASSourceDetailViewController
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.source[@"name"] ?: @"Source";
+    self.title = self.source[@"name"] ?: LCASL(@"Source");
+    self.appRows = [NSMutableArray array];
+    self.appSearchTerms = [NSMutableArray array];
+    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    self.searchController.searchResultsUpdater = self;
+    self.searchController.obscuresBackgroundDuringPresentation = NO;
+    self.searchController.searchBar.placeholder = LCASL(@"Search");
+    self.navigationItem.searchController = self.searchController;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
@@ -359,7 +371,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     headings.axis = UILayoutConstraintAxisVertical;
     headings.spacing = 5;
     UILabel *name = [UILabel new];
-    name.text = LCASString(self.source[@"name"]) ?: @"Unnamed Source";
+    name.text = LCASString(self.source[@"name"]) ?: LCASL(@"Source");
     name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
     name.numberOfLines = 2;
     [headings addArrangedSubview:name];
@@ -421,6 +433,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
         // App Store-style app row: tappable app information on the left, GET on the right.
         UIView *row = [UIView new];
+        row.accessibilityLabel = [[@[nameValue, developerValue, bundleValue, subtitleValue] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id value, NSDictionary *bindings) { return [value isKindOfClass:NSString.class] && [value length] > 0; }]] componentsJoinedByString:@" "];
+        [self.appRows addObject:row];
+        [self.appSearchTerms addObject:row.accessibilityLabel.lowercaseString ?: @""];
         row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
         row.layer.cornerRadius = 18;
         row.layer.cornerCurve = kCACornerCurveContinuous;
@@ -515,7 +530,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
         UIButton *installButton = [UIButton buttonWithType:UIButtonTypeSystem];
         installButton.translatesAutoresizingMaskIntoConstraints = NO;
-        [installButton setTitle:@"GET" forState:UIControlStateNormal];
+        [installButton setTitle:LCASL(@"Get") forState:UIControlStateNormal];
         installButton.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
         [installButton setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
         installButton.backgroundColor = UIColor.tertiarySystemFillColor;
@@ -563,6 +578,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [installButton setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
         [installButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
         [stack addArrangedSubview:row];
+    }
+}
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
+    NSString *query = [searchController.searchBar.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
+    for (NSUInteger index = 0; index < self.appRows.count; index++) {
+        UIView *row = self.appRows[index];
+        NSString *term = index < self.appSearchTerms.count ? self.appSearchTerms[index] : @"";
+        row.hidden = query.length && ![term containsString:query];
     }
 }
 - (void)refreshSource { if (self.refreshHandler) self.refreshHandler(); }
@@ -950,7 +973,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSDictionary *source = self.sourceData[url];
     NSString *name = LCASString(source[@"name"]) ?: url;
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:name message:url preferredStyle:UIAlertControllerStyleActionSheet];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Refresh" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [self loadSource:url forceRefresh:YES]; }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Update") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [self loadSource:url forceRefresh:YES]; }]];
     [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"RemoveSource") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
         UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:name preferredStyle:UIAlertControllerStyleAlert];
         [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
