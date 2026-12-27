@@ -175,13 +175,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
     NSDictionary *latest = nil;
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
-    if (versions.count) latest = versions.firstObject;
+    if (versions.count && [versions.firstObject isKindOfClass:NSDictionary.class]) latest = versions.firstObject;
     if (!latest) latest = self.app;
     NSString *version = LCASString(latest[@"version"]) ?: @"Version unavailable";
     NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
     [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
-    if ([self.app[@"beta"] boolValue]) {
+    if ([self.app[@"beta"] respondsToSelector:@selector(boolValue)] && [self.app[@"beta"] boolValue]) {
         UILabel *beta = [self label:@"BETA" style:UIFontTextStyleCaption1 color:UIColor.systemOrangeColor];
         beta.font = [UIFont boldSystemFontOfSize:12];
         [stack addArrangedSubview:beta];
@@ -241,7 +241,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
     if (versions.count) latest = versions.firstObject;
     if (!latest) latest = self.app;
-    NSString *download = latest[@"downloadURL"];
+    NSString *download = LCASString(latest[@"downloadURL"]);
     NSURL *downloadURL = LCASResolveURL(download, self.sourceURL);
     if (!downloadURL) {
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Unavailable" message:@"This app does not provide a valid download URL." preferredStyle:UIAlertControllerStyleAlert];
