@@ -45,7 +45,7 @@ static LCRegisterTabBarItemIMP originalRegisterTabBarItem = NULL;
 
     UILabel *detail = [[UILabel alloc] init];
     detail.text = @"Hook interception is active";
-    detail.font = [UIFont preferredFontForTextStyle:UIFontTextStyle subheadline];
+    detail.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     detail.textColor = [UIColor secondaryLabelColor];
 
     [stack addArrangedSubview:icon];
