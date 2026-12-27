@@ -107,8 +107,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{LCASL(@"Sources"):LCASL(@"Sources"), @"YourSources":LCASL(@"YourSources"), @"Intro":LCASL(@"Intro"), @"Search":LCASL(@"Search"), @"NoSources":LCASL(@"NoSources"), @"AddHint":LCASL(@"AddHint"), @"Apps":@"Apps", @"AddSource":LCASL(@"AddSource"), @"AddMessage":LCASL(@"AddMessage"), LCASL(@"Cancel"):LCASL(@"Cancel"), LCASL(@"Add"):LCASL(@"Add"), @"Update":@"Update", @"RemoveSource":LCASL(@"RemoveSource"), @"ConfirmDelete":LCASL(@"ConfirmDelete"), @"DeleteMessage":LCASL(@"DeleteMessage"), LCASL(@"Remove"):LCASL(@"Remove"), @"Manage":LCASL(@"Manage"), @"NoResults":LCASL(@"NoResults"), @"NoApps":LCASL(@"NoApps"), LCASL(@"App"):LCASL(@"App"), @"VersionUnavailable":LCASL(@"VersionUnavailable"), @"About":LCASL(@"About"), LCASL(@"Screenshots"):LCASL(@"Screenshots"), @"Get":@"GET", LCASL(@"Unavailable"):LCASL(@"Unavailable"), @"InvalidDownload":LCASL(@"InvalidDownload"), LCASL(@"OK"):LCASL(@"OK"), @"Beta":LCASL(@"Beta"), @"LocalSource":LCASL(@"LocalSource"), @"AppsSection":@"Apps  ·  %lu"},
-            @"zh": @{LCASL(@"Sources"):@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", LCASL(@"Cancel"):@"取消", LCASL(@"Add"):@"添加", @"Update":@"更新", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", LCASL(@"Remove"):@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", LCASL(@"App"):@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", LCASL(@"Screenshots"):@"截图", @"Get":@"获取", LCASL(@"Unavailable"):@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", LCASL(@"OK"):@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -715,6 +715,76 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 
 
+
+- (UIView *)sourceRowForCard:(LCASSourceCard *)card url:(NSString *)url {
+    UIView *container = [UIView new];
+    container.translatesAutoresizingMaskIntoConstraints = NO;
+    container.clipsToBounds = YES;
+    UIButton *update = [UIButton buttonWithType:UIButtonTypeSystem];
+    [update setTitle:LCASL(@"Update") forState:UIControlStateNormal];
+    update.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    [update setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    update.backgroundColor = UIColor.systemBlueColor;
+    update.translatesAutoresizingMaskIntoConstraints = NO;
+    [update addTarget:self action:@selector(refreshSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(update, @selector(refreshSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    UIButton *remove = [UIButton buttonWithType:UIButtonTypeSystem];
+    [remove setTitle:LCASL(@"Delete") forState:UIControlStateNormal];
+    remove.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    [remove setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    remove.backgroundColor = UIColor.systemRedColor;
+    remove.translatesAutoresizingMaskIntoConstraints = NO;
+    [remove addTarget:self action:@selector(deleteSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(remove, @selector(deleteSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:update];
+    [container addSubview:remove];
+    [container addSubview:card];
+    [NSLayoutConstraint activateConstraints:@[
+        [container.heightAnchor constraintEqualToConstant:84],
+        [update.trailingAnchor constraintEqualToAnchor:remove.leadingAnchor],
+        [update.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [update.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [update.widthAnchor constraintEqualToConstant:68],
+        [remove.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [remove.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [remove.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [remove.widthAnchor constraintEqualToConstant:68],
+        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [card.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor]
+    ]];
+    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
+    [card addGestureRecognizer:pan];
+    objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return container;
+}
+- (void)handleSourceCardPan:(UIPanGestureRecognizer *)pan {
+    UIView *container = objc_getAssociatedObject(pan, @selector(handleSourceCardPan:));
+    UIView *card = pan.view;
+    if (!container || !card) return;
+    CGFloat x = [pan translationInView:container].x;
+    if (pan.state == UIGestureRecognizerStateChanged) card.transform = CGAffineTransformMakeTranslation(MIN(0, MAX(-136, x)), 0);
+    else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
+        CGFloat offset = x < -58 ? -136 : 0;
+        [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformMakeTranslation(offset, 0); } completion:nil];
+    }
+}
+- (void)refreshSwipeSource:(UIButton *)sender {
+    NSString *url = objc_getAssociatedObject(sender, @selector(refreshSwipeSource:));
+    if (url.length) [self loadSource:url forceRefresh:YES];
+}
+- (void)deleteSwipeSource:(UIButton *)sender {
+    NSString *url = objc_getAssociatedObject(sender, @selector(deleteSwipeSource:));
+    if (!url.length) return;
+    NSString *name = LCASString(self.sourceData[url][@"name"]) ?: url;
+    UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:name preferredStyle:UIAlertControllerStyleAlert];
+    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
+    [self presentViewController:confirm animated:YES completion:nil];
+}
+
 - (void)openSource:(LCASSourceCard *)card {
     NSString *url = card.sourceURL;
     if (!url.length) return;
@@ -975,7 +1045,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
             if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
             LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url);
-            [self.contentStack addArrangedSubview:card];
+            [self.contentStack addArrangedSubview:[self sourceRowForCard:card url:url]];
         }
     }
 
