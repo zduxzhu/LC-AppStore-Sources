@@ -595,7 +595,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 @end
 
-@interface LCAppStoreSourcesViewController : UIViewController <UISearchResultsUpdating>
+@interface LCAppStoreSourcesViewController : UIViewController <UISearchResultsUpdating, UIGestureRecognizerDelegate>
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, strong) UISearchController *searchController;
 @property (nonatomic, strong) UIScrollView *scrollView;
@@ -801,10 +801,29 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor]
     ]];
     UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
+    pan.delegate = self;
+    pan.cancelsTouchesInView = NO;
     [card addGestureRecognizer:pan];
     objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return container;
 }
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
+    if (![gestureRecognizer isKindOfClass:UIPanGestureRecognizer.class]) return YES;
+    UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
+    if (![pan.view isKindOfClass:LCASSourceCard.class]) return YES;
+
+    CGPoint velocity = [pan velocityInView:pan.view];
+    CGFloat horizontal = fabs(velocity.x);
+    CGFloat vertical = fabs(velocity.y);
+    if (horizontal <= vertical * 1.25) return NO;
+
+    // Closed cards only reveal actions on a left swipe. An already-open card
+    // may also be swiped right to close. Vertical movement is left to the
+    // enclosing UIScrollView.
+    UIView *card = pan.view;
+    return card.transform.tx < -1.0 || velocity.x < 0;
+}
+
 - (void)handleSourceCardPan:(UIPanGestureRecognizer *)pan {
     UIView *container = objc_getAssociatedObject(pan, @selector(handleSourceCardPan:));
     UIView *card = pan.view;
