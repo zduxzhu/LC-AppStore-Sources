@@ -383,6 +383,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         line.axis = UILayoutConstraintAxisHorizontal;
         line.alignment = UIStackViewAlignmentCenter;
         line.spacing = 12;
+        line.userInteractionEnabled = NO; // Keep the full left portion tappable as one button.
         UIImageView *appIcon = [UIImageView new];
         appIcon.translatesAutoresizingMaskIntoConstraints = NO;
         appIcon.contentMode = UIViewContentModeScaleAspectFill;
