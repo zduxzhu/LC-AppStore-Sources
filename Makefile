@@ -12,7 +12,7 @@ all: $(OUTPUT)
 $(OUTPUT): $(SOURCE)
 	mkdir -p build
 	$(CLANG) -target $(TARGET) -isysroot $(SDK) -fobjc-arc -dynamiclib \
-		-framework Foundation -framework UIKit \
+		-framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore \
 		-install_name @rpath/LC-AppStore-Sources.dylib \
 		$(SOURCE) -o $(OUTPUT)
 
