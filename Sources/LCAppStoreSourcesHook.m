@@ -760,6 +760,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     UIView *container = [UIView new];
     container.translatesAutoresizingMaskIntoConstraints = NO;
     container.clipsToBounds = YES;
+    container.layer.cornerRadius = 18.0;
+    container.layer.cornerCurve = kCACornerCurveContinuous;
     UIButton *update = [UIButton buttonWithType:UIButtonTypeSystem];
     [update setTitle:LCASL(@"Update") forState:UIControlStateNormal];
     update.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -777,6 +779,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [remove addTarget:self action:@selector(deleteSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
     objc_setAssociatedObject(remove, @selector(deleteSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
     card.translatesAutoresizingMaskIntoConstraints = NO;
+    card.layer.cornerRadius = 18.0;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.clipsToBounds = YES;
     [container addSubview:update];
     [container addSubview:remove];
     [container addSubview:card];
@@ -1024,13 +1029,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             [LCASString(data[@"description"]).lowercaseString containsString:query];
         if (sourceMatch) [sourceMatches addObject:@{@"url":url, @"data":data, @"name":name}];
 
-        NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
-        for (NSDictionary *app in apps) {
-            if (![app isKindOfClass:NSDictionary.class]) continue;
-            NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@",
-                LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"",
-                LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
-            if (!query.length || [haystack containsString:query]) [appMatches addObject:@{@"app":app, @"url":url}];
+        // The home page is a source browser. Do not enumerate or render every app
+        // until the user enters a search query.
+        if (query.length && appMatches.count < 40) {
+            NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
+            for (NSDictionary *app in apps) {
+                if (![app isKindOfClass:NSDictionary.class]) continue;
+                NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@",
+                    LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"",
+                    LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
+                if ([haystack containsString:query]) {
+                    [appMatches addObject:@{@"app":app, @"url":url}];
+                    if (appMatches.count >= 40) break;
+                }
+            }
         }
     }
 
