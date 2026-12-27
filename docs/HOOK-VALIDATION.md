@@ -1,36 +1,29 @@
-# Hook validation
+# Hook validation and implementation status
 
-## Current target
+## Target
+- LiveContainer: https://github.com/LiveContainer/LiveContainer
+- Hook target: `+[LCUITweakHelper registerTabBarItem:tag:tabBarText:tabBarSystemImage:]`
+- This project remains a standalone UIAddOn Dylib. It does not patch LiveContainer's executable or modify the built-in Source Manager AddOn.
 
-- LiveContainer repository: https://github.com/LiveContainer/LiveContainer
-- Nightly commit inspected: `527ea7ec64b4a2ac9de4016cc7d20969a32e81f1`
-- Hook target: Objective-C class method
-  `+[LCUITweakHelper registerTabBarItem:tag:tabBarText:tabBarSystemImage:]`
+## Current implementation
+The Dylib intercepts registration of the `sources` tab and supplies a UIKit navigation controller with a native, grouped-card source manager.
 
-## Why this timing is viable
+Implemented:
+- Reads source URLs from `UserDefaults.standard` key `LCAltStoreSourceURLs`.
+- Reads and writes the existing `Caches/AltStoreSourceCache` JSON cache, using SHA-256 of the absolute source URL as the filename.
+- Displays source name, subtitle/description, icon, app count and host.
+- Refreshes source JSON from the network.
+- Adds a source URL and removes a source, updating the existing defaults key and cache.
+- Shows cached data immediately while refreshing in the background.
 
-LiveContainer loads `LiveContainerSwiftUI.framework` before starting `TweakLoader`. The tweak loader then loads the selected `UIAddOns` directory. The built-in `LCSourceManagerAddOn.dylib` is loaded separately after the tweak loader returns.
-
-This gives a custom Dylib loaded from `Documents/Tweaks/UIAddOns` an opportunity to replace the class method implementation before the built-in Source Manager registers the `sources` tab.
-
-The tab controller store caches controllers by tag, so interception must happen before the first Sources controller is created. This implementation hooks registration, not the controller store.
-
-## Probe behavior
-
-When the original AddOn registers the `sources` tab, this Dylib substitutes a small UIKit probe controller. Other tab registrations pass through unchanged. The original `source://` URL handler registration is not replaced.
-
-This is deliberately only a hook probe. The probe controller does not yet reproduce the original Sources screen or consume pending source deep links. Do not treat it as a feature-complete replacement.
-
-## Runtime log markers
-
-- `Hook installed for LCUITweakHelper Sources registration`
-- `intercepted Sources tab registration`
-- `replacement Sources controller created`
-
-All three markers should appear in the expected order across startup and first tab display.
+## Known limitations in this iteration
+- App installation and browsing individual apps are not implemented yet.
+- The original `source://` URL handler remains registered, but this replacement controller does not yet consume its pending deep link.
+- Local file URL sources and richer source validation/error presentation need additional testing.
+- This is a first functional UI iteration; verify on the target LiveContainer Nightly build before relying on it.
 
 ## Build
+Run `make` on macOS with Xcode command-line tools installed. Output:
+`build/LC-AppStore-Sources.dylib`
 
-Run `make` on macOS with Xcode command-line tools installed. The output is `build/LC-AppStore-Sources.dylib`.
-
-The artifact is not code-signed or packaged for installation by this workflow. On-device validation is still required.
+The GitHub Actions workflow builds an unsigned arm64 iOS Dylib artifact. A successful CI build is not equivalent to on-device validation.
