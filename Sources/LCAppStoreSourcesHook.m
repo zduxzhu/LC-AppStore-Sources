@@ -92,6 +92,10 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 }
 @end
 
+// Source JSON is external input: normalize nullable JSON values before UIKit sees them.
+static NSString *LCASString(id value) {
+    return [value isKindOfClass:NSString.class] ? (NSString *)value : nil;
+}
 
 static NSURL *LCASResolveURL(NSString *value, NSString *base) {
     if (![value isKindOfClass:NSString.class] || value.length == 0) return nil;
@@ -118,7 +122,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @implementation LCASAppDetailViewController
 - (UILabel *)label:(NSString *)text style:(UIFontTextStyle)style color:(UIColor *)color {
     UILabel *label = [UILabel new];
-    label.text = text ?: @"";
+    label.text = LCASString(text) ?: @"";
     label.font = [UIFont preferredFontForTextStyle:style];
     label.textColor = color;
     label.numberOfLines = 0;
@@ -126,7 +130,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.app[@"name"] ?: @"App";
+    self.title = LCASString(self.app[@"name"]) ?: @"App";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -163,8 +167,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     UIStackView *titles = [UIStackView new];
     titles.axis = UILayoutConstraintAxisVertical;
     titles.spacing = 5;
-    [titles addArrangedSubview:[self label:self.app[@"name"] style:UIFontTextStyleTitle2 color:UIColor.labelColor]];
-    [titles addArrangedSubview:[self label:self.app[@"developerName"] ?: self.app[@"bundleIdentifier"] style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor]];
+    [titles addArrangedSubview:[self label:LCASString(self.app[@"name"]) style:UIFontTextStyleTitle2 color:UIColor.labelColor]];
+    [titles addArrangedSubview:[self label:LCASString(self.app[@"developerName"]) ?: LCASString(self.app[@"bundleIdentifier"]) ?: @"" style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor]];
     [hero addArrangedSubview:titles];
     [stack addArrangedSubview:hero];
     LCASLoadImage(icon, self.app[@"iconURL"], self.sourceURL);
@@ -173,8 +177,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
     if (versions.count) latest = versions.firstObject;
     if (!latest) latest = self.app;
-    NSString *version = latest[@"version"] ?: @"Version unavailable";
-    NSString *bundle = self.app[@"bundleIdentifier"] ?: @"";
+    NSString *version = LCASString(latest[@"version"]) ?: @"Version unavailable";
+    NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
     [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
     if ([self.app[@"beta"] boolValue]) {
@@ -182,9 +186,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         beta.font = [UIFont boldSystemFontOfSize:12];
         [stack addArrangedSubview:beta];
     }
-    NSString *subtitle = self.app[@"subtitle"];
+    NSString *subtitle = LCASString(self.app[@"subtitle"]);
     if (subtitle.length) [stack addArrangedSubview:[self label:subtitle style:UIFontTextStyleHeadline color:UIColor.labelColor]];
-    NSString *description = self.app[@"localizedDescription"] ?: self.app[@"versionDescription"];
+    NSString *description = LCASString(self.app[@"localizedDescription"]) ?: LCASString(self.app[@"versionDescription"]);
     if (description.length) {
         [stack addArrangedSubview:[self label:@"About This App" style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
         [stack addArrangedSubview:[self label:description style:UIFontTextStyleBody color:UIColor.secondaryLabelColor]];
@@ -304,11 +308,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     headings.axis = UILayoutConstraintAxisVertical;
     headings.spacing = 5;
     UILabel *name = [UILabel new];
-    name.text = self.source[@"name"] ?: @"Unnamed Source";
+    name.text = LCASString(self.source[@"name"]) ?: @"Unnamed Source";
     name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
     name.numberOfLines = 2;
     [headings addArrangedSubview:name];
-    NSString *identifier = self.source[@"identifier"];
+    NSString *identifier = LCASString(self.source[@"identifier"]);
     if (identifier.length) {
         UILabel *idLabel = [UILabel new];
         idLabel.text = identifier;
@@ -319,20 +323,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [hero addArrangedSubview:headings];
     [stack addArrangedSubview:hero];
     LCASLoadImage(icon, self.source[@"iconURL"], self.sourceURL);
-    NSString *subtitle = self.source[@"subtitle"];
+    NSString *subtitle = LCASString(self.source[@"subtitle"]);
     if (subtitle.length) {
         UILabel *label = [UILabel new]; label.text = subtitle; label.numberOfLines = 0;
         label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
         [stack addArrangedSubview:label];
     }
-    NSString *description = self.source[@"description"];
+    NSString *description = LCASString(self.source[@"description"]);
     if (description.length) {
         UILabel *label = [UILabel new]; label.text = description; label.numberOfLines = 0;
         label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
         label.textColor = UIColor.secondaryLabelColor;
         [stack addArrangedSubview:label];
     }
-    NSString *website = self.source[@"website"];
+    NSString *website = LCASString(self.source[@"website"]);
     if (website.length) {
         UIButton *link = [UIButton buttonWithType:UIButtonTypeSystem];
         [link setTitle:website forState:UIControlStateNormal];
@@ -376,8 +380,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         UIStackView *copy = [UIStackView new];
         copy.axis = UILayoutConstraintAxisVertical;
         copy.spacing = 4;
-        UILabel *appName = [UILabel new]; appName.text = app[@"name"]; appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]; appName.textColor = UIColor.labelColor;
-        UILabel *appSub = [UILabel new]; appSub.text = app[@"subtitle"] ?: app[@"developerName"] ?: app[@"bundleIdentifier"]; appSub.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1]; appSub.textColor = UIColor.secondaryLabelColor;
+        UILabel *appName = [UILabel new]; appName.text = LCASString(app[@"name"]) ?: @"Unknown App"; appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]; appName.textColor = UIColor.labelColor;
+        UILabel *appSub = [UILabel new]; appSub.text = LCASString(app[@"subtitle"]) ?: LCASString(app[@"developerName"]) ?: LCASString(app[@"bundleIdentifier"]) ?: @""; appSub.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1]; appSub.textColor = UIColor.secondaryLabelColor;
         [copy addArrangedSubview:appName]; [copy addArrangedSubview:appSub];
         [line addArrangedSubview:copy];
         UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
@@ -616,7 +620,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
 - (void)showActionsForSource:(NSString *)url {
     NSDictionary *source = self.sourceData[url];
-    NSString *name = [source[@"name"] isKindOfClass:NSString.class] ? source[@"name"] : url;
+    NSString *name = LCASString(source[@"name"]) ?: url;
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:name message:url preferredStyle:UIAlertControllerStyleActionSheet];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Refresh" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [self loadSource:url forceRefresh:YES]; }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Remove Source" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
@@ -690,8 +694,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 
     for (NSString *url in self.sourceURLs) {
         NSDictionary *data = self.sourceData[url];
-        NSString *name = [data[@"name"] isKindOfClass:NSString.class] ? data[@"name"] : ([NSURL URLWithString:url].host ?: url);
-        NSString *subtitle = [data[@"subtitle"] isKindOfClass:NSString.class] ? data[@"subtitle"] : ([data[@"description"] isKindOfClass:NSString.class] ? data[@"description"] : url);
+        NSString *name = LCASString(data[@"name"]) ?: ([NSURL URLWithString:url].host ?: url);
+        NSString *subtitle = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
         NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
 
         LCASSourceCard *card = [LCASSourceCard new];
