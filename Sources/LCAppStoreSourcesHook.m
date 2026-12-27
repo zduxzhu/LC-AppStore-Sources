@@ -381,51 +381,92 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             ![bundleValue.lowercaseString containsString:query] &&
             ![subtitleValue.lowercaseString containsString:query]) continue;
 
+        // App Store-style app row: tappable app information on the left, GET on the right.
         UIView *row = [UIView new];
         row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        row.layer.cornerRadius = 16;
+        row.layer.cornerRadius = 18;
         row.layer.cornerCurve = kCACornerCurveContinuous;
+        row.clipsToBounds = YES;
+
         UIButton *openButton = [UIButton buttonWithType:UIButtonTypeSystem];
         openButton.translatesAutoresizingMaskIntoConstraints = NO;
         openButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-        openButton.contentEdgeInsets = UIEdgeInsetsMake(12, 12, 12, 8);
-        UIStackView *line = [UIStackView new];
-        line.axis = UILayoutConstraintAxisHorizontal;
-        line.alignment = UIStackViewAlignmentCenter;
-        line.spacing = 12;
-        line.userInteractionEnabled = NO; // Keep the full left portion tappable as one button.
+        openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", nameValue];
+
+        UIStackView *appContent = [UIStackView new];
+        appContent.axis = UILayoutConstraintAxisHorizontal;
+        appContent.alignment = UIStackViewAlignmentCenter;
+        appContent.spacing = 12;
+        appContent.translatesAutoresizingMaskIntoConstraints = NO;
+        appContent.userInteractionEnabled = NO;
+
         UIImageView *appIcon = [UIImageView new];
         appIcon.translatesAutoresizingMaskIntoConstraints = NO;
         appIcon.contentMode = UIViewContentModeScaleAspectFill;
         appIcon.clipsToBounds = YES;
-        appIcon.layer.cornerRadius = 12;
+        appIcon.layer.cornerRadius = 13;
         appIcon.backgroundColor = UIColor.tertiarySystemFillColor;
-        [appIcon.widthAnchor constraintEqualToConstant:52].active = YES;
-        [appIcon.heightAnchor constraintEqualToConstant:52].active = YES;
-        [line addArrangedSubview:appIcon];
-        LCASLoadImage(appIcon, app[@"iconURL"], self.sourceURL);
-        UIStackView *copy = [UIStackView new];
-        copy.axis = UILayoutConstraintAxisVertical;
-        copy.spacing = 4;
-        UILabel *appName = [UILabel new]; appName.text = nameValue; appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]; appName.textColor = UIColor.labelColor;
-        UILabel *appSub = [UILabel new]; appSub.text = LCASString(app[@"subtitle"]) ?: developerValue ?: bundleValue; appSub.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1]; appSub.textColor = UIColor.secondaryLabelColor;
-        appSub.numberOfLines = 1;
-        [copy addArrangedSubview:appName]; [copy addArrangedSubview:appSub];
-        [copy setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-        [line addArrangedSubview:copy];
+        [appIcon.widthAnchor constraintEqualToConstant:56].active = YES;
+        [appIcon.heightAnchor constraintEqualToConstant:56].active = YES;
+        [appContent addArrangedSubview:appIcon];
+        LCASLoadImage(appIcon, LCASString(app[@"iconURL"]), self.sourceURL);
+
+        UIStackView *textStack = [UIStackView new];
+        textStack.axis = UILayoutConstraintAxisVertical;
+        textStack.alignment = UIStackViewAlignmentLeading;
+        textStack.spacing = 3;
+        textStack.translatesAutoresizingMaskIntoConstraints = NO;
+
+        UILabel *appName = [UILabel new];
+        appName.text = nameValue;
+        appName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+        appName.textColor = UIColor.labelColor;
+        appName.numberOfLines = 1;
+        [textStack addArrangedSubview:appName];
+
+        NSDictionary *versions = nil;
+        NSArray *appVersions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
+        if (appVersions.count && [appVersions.firstObject isKindOfClass:NSDictionary.class]) versions = appVersions.firstObject;
+        NSString *versionValue = LCASString(versions[@"version"]) ?: LCASString(app[@"version"]);
+        NSString *developerLine = developerValue.length ? developerValue : bundleValue;
+        if (versionValue.length) {
+            developerLine = developerLine.length ? [NSString stringWithFormat:@"%@  ·  %@", developerLine, versionValue] : versionValue;
+        }
+        UILabel *metadata = [UILabel new];
+        metadata.text = developerLine;
+        metadata.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+        metadata.textColor = UIColor.secondaryLabelColor;
+        metadata.numberOfLines = 1;
+        [textStack addArrangedSubview:metadata];
+
+        NSString *summaryValue = subtitleValue.length ? subtitleValue :
+            (LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"");
+        if (summaryValue.length) {
+            UILabel *summary = [UILabel new];
+            summary.text = summaryValue;
+            summary.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+            summary.textColor = UIColor.tertiaryLabelColor;
+            summary.numberOfLines = 1;
+            [textStack addArrangedSubview:summary];
+        }
+        [textStack setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+        [appContent addArrangedSubview:textStack];
+
         UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
         chevron.translatesAutoresizingMaskIntoConstraints = NO;
         chevron.tintColor = UIColor.tertiaryLabelColor;
         [chevron.widthAnchor constraintEqualToConstant:9].active = YES;
         [chevron.heightAnchor constraintEqualToConstant:14].active = YES;
-        [line addArrangedSubview:chevron];
-        [openButton addSubview:line];
+        [appContent addArrangedSubview:chevron];
+
+        [openButton addSubview:appContent];
         [NSLayoutConstraint activateConstraints:@[
-            [line.leadingAnchor constraintEqualToAnchor:openButton.leadingAnchor constant:12],
-            [line.trailingAnchor constraintEqualToAnchor:openButton.trailingAnchor constant:-8],
-            [line.topAnchor constraintEqualToAnchor:openButton.topAnchor constant:8],
-            [line.bottomAnchor constraintEqualToAnchor:openButton.bottomAnchor constant:-8]
+            [appContent.leadingAnchor constraintEqualToAnchor:openButton.leadingAnchor constant:14],
+            [appContent.trailingAnchor constraintEqualToAnchor:openButton.trailingAnchor constant:-8],
+            [appContent.topAnchor constraintEqualToAnchor:openButton.topAnchor constant:12],
+            [appContent.bottomAnchor constraintEqualToAnchor:openButton.bottomAnchor constant:-12]
         ]];
+
         NSDictionary *appCopy = [app copy];
         [openButton addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) {
             LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
@@ -440,8 +481,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         installButton.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
         [installButton setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
         installButton.backgroundColor = UIColor.tertiarySystemFillColor;
-        installButton.layer.cornerRadius = 14;
+        installButton.layer.cornerRadius = 15;
         installButton.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
+        installButton.accessibilityLabel = [NSString stringWithFormat:@"Get %@", nameValue];
+
         NSDictionary *installAppCopy = [app copy];
         [installButton addAction:[UIAction actionWithHandler:^(__kindof UIAction *action) {
             NSArray *versions = [installAppCopy[@"versions"] isKindOfClass:NSArray.class] ? installAppCopy[@"versions"] : @[];
@@ -466,17 +509,21 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[openButton, installButton]];
         actions.axis = UILayoutConstraintAxisHorizontal;
         actions.alignment = UIStackViewAlignmentCenter;
-        actions.spacing = 4;
+        actions.spacing = 8;
         actions.translatesAutoresizingMaskIntoConstraints = NO;
         [row addSubview:actions];
         [NSLayoutConstraint activateConstraints:@[
             [actions.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
-            [actions.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-10],
+            [actions.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
             [actions.topAnchor constraintEqualToAnchor:row.topAnchor],
             [actions.bottomAnchor constraintEqualToAnchor:row.bottomAnchor],
-            [installButton.widthAnchor constraintGreaterThanOrEqualToConstant:54]
+            [openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
+            [installButton.widthAnchor constraintGreaterThanOrEqualToConstant:62]
         ]];
         [openButton setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+        [openButton setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+        [installButton setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [installButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
         [stack addArrangedSubview:row];
     }
 }
