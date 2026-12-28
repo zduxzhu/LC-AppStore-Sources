@@ -879,6 +879,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // The large in-content heading is the only title at the top. The compact
     // navigation title appears only after that heading scrolls away.
     self.title = @"";
+    self.navigationItem.title = @"";
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
@@ -1415,9 +1417,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // Show the compact title only after the in-content heading has moved
     // above the navigation bar boundary. Hide it again when scrolling up.
     CGRect headingRect = [self.yourSourcesHeadingLabel convertRect:self.yourSourcesHeadingLabel.bounds toView:self.view];
-    BOOL headingHasScrolledAway = CGRectGetMaxY(headingRect) <= self.view.safeAreaInsets.top + 4.0;
-    NSString *desiredTitle = headingHasScrolledAway ? LCASL(@"YourSources") : @"";
-    if (![self.title isEqualToString:desiredTitle]) self.title = desiredTitle;
+    // Do not show a compact navigation title while any part of the large
+    // in-content heading is still visible. The heading must fully leave the
+    // visible view before the compact title is allowed to appear.
+    BOOL headingHasFullyScrolledAway = CGRectGetMaxY(headingRect) <= 0.0;
+    NSString *desiredTitle = headingHasFullyScrolledAway ? LCASL(@"YourSources") : @"";
+    if (![self.navigationItem.title isEqualToString:desiredTitle]) {
+        self.navigationItem.title = desiredTitle;
+    }
 }
 
 - (void)renderSources {
