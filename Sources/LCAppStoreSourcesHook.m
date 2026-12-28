@@ -552,7 +552,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.tableView.indicatorStyle = UIScrollViewIndicatorStyleDefault;
     // The table's content is inset 16pt from the screen edges, but its
     // indicator should align with the full-width Sources home scroll view.
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, -16, 0, -16);
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
     self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
@@ -562,8 +562,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAppRowCell"];
     [self.view addSubview:self.tableView];
     [NSLayoutConstraint activateConstraints:@[
-        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
         [self.tableView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor]
     ]];
