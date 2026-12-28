@@ -1090,6 +1090,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self loadStoredSources];
+    for (NSString *url in self.sourceURLs) {
+        if (!self.sourceData[url] && ![self.loadingURLs containsObject:url]) [self loadSource:url forceRefresh:NO];
+    }
     [self renderSources];
 }
 
