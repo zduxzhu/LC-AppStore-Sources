@@ -218,6 +218,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
+    if (![self.app isKindOfClass:NSDictionary.class]) self.app = @{};
     self.title = LCASString(self.app[@"name"]) ?: LCASL(@"App");
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIScrollView *scroll = [UIScrollView new];
@@ -276,10 +277,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [stack addArrangedSubview:hero];
     LCASLoadImage(icon, LCASString(self.app[@"iconURL"]), self.sourceURL, @"app.fill");
 
-    NSDictionary *latest = nil;
-    NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
-    if (versions.count && [versions.firstObject isKindOfClass:NSDictionary.class]) latest = versions.firstObject;
-    if (!latest) latest = self.app;
+    NSDictionary *latest = LCASLatestVersion(self.app);
     NSString *version = LCASString(latest[@"version"]) ?: LCASL(@"VersionUnavailable");
     NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
@@ -512,6 +510,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.summaryLabel.text = nil;
 }
 - (void)configureWithApp:(NSDictionary *)app sourceURL:(NSString *)sourceURL {
+    if (![app isKindOfClass:NSDictionary.class]) app = @{};
+    if (![sourceURL isKindOfClass:NSString.class]) sourceURL = @"";
     self.app = app;
     self.sourceURL = sourceURL;
     NSString *name = LCASString(app[@"name"]) ?: @"";
@@ -550,6 +550,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @implementation LCASSourceDetailViewController
 - (void)viewDidLoad {
     [super viewDidLoad];
+    if (![self.source isKindOfClass:NSDictionary.class]) self.source = @{};
+    if (![self.sourceURL isKindOfClass:NSString.class]) self.sourceURL = @"";
     self.title = LCASString(self.source[@"name"]) ?: LCASL(@"Source");
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
@@ -765,8 +767,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     return cell;
 }
 - (void)installApp:(NSDictionary *)app {
-    NSArray *versions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
-    NSDictionary *latest = versions.count && [versions.firstObject isKindOfClass:NSDictionary.class] ? versions.firstObject : app;
+    if (![app isKindOfClass:NSDictionary.class]) return;
+    NSDictionary *latest = LCASLatestVersion(app);
     NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), self.sourceURL);
     if (!downloadURL) {
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
@@ -1185,7 +1187,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.navigationController pushViewController:detail animated:YES];
 }
 - (void)installSearchApp:(UIButton *)sender {
+    if (![sender isKindOfClass:UIButton.class]) return;
     NSDictionary *context = objc_getAssociatedObject(sender, @selector(installSearchApp:));
+    if (![context isKindOfClass:NSDictionary.class] || ![context[@"app"] isKindOfClass:NSDictionary.class]) return;
     NSDictionary *app = context[@"app"];
     NSString *sourceURL = context[@"url"];
     NSDictionary *latest = LCASLatestVersion(app);
@@ -1338,7 +1342,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.sourceURLs removeObject:url];
     [self.sourceData removeObjectForKey:url];
     [self persistSources];
-    [[NSFileManager defaultManager] removeItemAtPath:[self cachePathForURL:url] error:nil];
+    NSString *cachePath = [self cachePathForURL:url];
+    if (cachePath.length) [[NSFileManager defaultManager] removeItemAtPath:cachePath error:nil];
+    self.openSwipeSourceURL = nil;
+    self.activeSwipeCard = nil;
     [self renderSources];
 }
 
