@@ -1058,7 +1058,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     UIView *container = [UIView new];
     container.translatesAutoresizingMaskIntoConstraints = NO;
     container.clipsToBounds = YES;
-    container.layer.cornerRadius = 18.0;
+    container.layer.cornerRadius = 0.0;
     container.layer.cornerCurve = kCACornerCurveContinuous;
     UIButton *update = [UIButton buttonWithType:UIButtonTypeSystem];
     [update setTitle:LCASL(@"Update") forState:UIControlStateNormal];
