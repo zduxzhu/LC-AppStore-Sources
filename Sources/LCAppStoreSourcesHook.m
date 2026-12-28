@@ -3,6 +3,7 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <CommonCrypto/CommonDigest.h>
+#import <ImageIO/ImageIO.h>
 
 typedef UIViewController * _Nonnull (^LCSourceViewControllerBuilder)(void);
 typedef void (*LCRegisterTabBarItemIMP)(id, SEL, LCSourceViewControllerBuilder, NSString *, NSString *, NSString *);
@@ -111,6 +112,15 @@ static NSString *LCASL(NSString *key) {
 static NSString *LCASString(id value) {
     return [value isKindOfClass:NSString.class] ? (NSString *)value : nil;
 }
+static NSDictionary *LCASLatestVersion(NSDictionary *app) {
+    if (![app isKindOfClass:NSDictionary.class]) return @{};
+    id versions = app[@"versions"];
+    if ([versions isKindOfClass:NSArray.class] && [versions count] > 0) {
+        id first = [versions firstObject];
+        if ([first isKindOfClass:NSDictionary.class]) return first;
+    }
+    return app;
+}
 
 static BOOL LCASIsWebURL(NSURL *url) {
     NSString *scheme = url.scheme.lowercaseString;
@@ -163,7 +173,18 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         NSString *mime = http.MIMEType.lowercaseString;
         if (http.statusCode < 200 || http.statusCode >= 300 ||
             ![mime hasPrefix:@"image/"] || data.length == 0 || data.length > 12 * 1024 * 1024) return;
-        UIImage *image = [UIImage imageWithData:data];
+        CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+        if (!source) return;
+        NSDictionary *options = @{
+            (NSString *)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+            (NSString *)kCGImageSourceThumbnailMaxPixelSize: @1200,
+            (NSString *)kCGImageSourceCreateThumbnailWithTransform: @YES
+        };
+        CGImageRef thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
+        CFRelease(source);
+        if (!thumbnail) return;
+        UIImage *image = [UIImage imageWithCGImage:thumbnail];
+        CGImageRelease(thumbnail);
         if (!image) return;
         [LCASImageCache() setObject:image forKey:key];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -292,7 +313,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         NSString *sourceName = [NSURL URLWithString:self.sourceURL].host ?: self.sourceURL;
         [stack addArrangedSubview:[self label:[NSString stringWithFormat:@"%@: %@", LCASL(@"Source"), sourceName] style:UIFontTextStyleFootnote color:UIColor.tertiaryLabelColor]];
     }
-    NSArray *screenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
+    NSArray *rawScreenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
+    NSMutableArray<NSString *> *screenshots = [NSMutableArray array];
+    for (id value in rawScreenshots) {
+        if ([value isKindOfClass:NSString.class] && [screenshots count] < 12) [screenshots addObject:value];
+    }
     if (screenshots.count) {
         [stack addArrangedSubview:[self label:LCASL(@"Screenshots") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
         UIScrollView *gallery = [UIScrollView new];
@@ -328,10 +353,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
 }
 - (void)installApp {
-    NSDictionary *latest = nil;
-    NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
-    if (versions.count) latest = versions.firstObject;
-    if (!latest) latest = self.app;
+    NSDictionary *latest = LCASLatestVersion(self.app);
     NSString *download = LCASString(latest[@"downloadURL"]);
     NSURL *downloadURL = LCASResolveURL(download, self.sourceURL);
     if (!downloadURL) {
@@ -1166,8 +1188,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSDictionary *context = objc_getAssociatedObject(sender, @selector(installSearchApp:));
     NSDictionary *app = context[@"app"];
     NSString *sourceURL = context[@"url"];
-    NSArray *versions = [app[@"versions"] isKindOfClass:NSArray.class] ? app[@"versions"] : @[];
-    NSDictionary *latest = versions.firstObject ?: app;
+    NSDictionary *latest = LCASLatestVersion(app);
     NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), sourceURL);
     if (!downloadURL) {
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
@@ -1294,8 +1315,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         NSString *value = [alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (!value.length) return;
         if (![value containsString:@"://"]) value = [@"https://" stringByAppendingString:value];
-        NSURL *url = [NSURL URLWithString:value];
-        if (!url || !url.scheme.length) return;
+        NSURL *url = LCASResolveURL(value, nil);
+        if (!url) {
+            UIAlertController *invalid = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"AddMessage") preferredStyle:UIAlertControllerStyleAlert];
+            [invalid addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+            [weakSelf presentViewController:invalid animated:YES completion:nil];
+            return;
+        }
+        if (!weakSelf) return;
         NSString *normalized = url.absoluteString;
         if ([weakSelf.sourceURLs containsObject:normalized]) return;
         [weakSelf.sourceURLs addObject:normalized];
@@ -1355,7 +1382,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.summaryLabel = [UILabel new];
     self.summaryLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     self.summaryLabel.textColor = UIColor.tertiaryLabelColor;
-    self.summaryLabel.text = [NSString stringWithFormat:LCASL(@"SourceCount"), (unsigned long)self.sourceURLs.count];
+    self.summaryLabel.text = [NSString stringWithFormat:@"%@ · %lu", LCASL(@"Sources"), (unsigned long)self.sourceURLs.count];
     [self.contentStack addArrangedSubview:self.summaryLabel];
 
     NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
