@@ -127,21 +127,34 @@ static NSCache<NSString *, UIImage *> *LCASImageCache(void) {
     dispatch_once(&onceToken, ^{ cache = [NSCache new]; cache.countLimit = 300; });
     return cache;
 }
-static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
+static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NSString *placeholderSymbol) {
     NSURL *url = LCASResolveURL(value, base);
     NSString *key = url.absoluteString;
     objc_setAssociatedObject(view, &LCASImageURLAssociationKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    view.image = nil;
+
+    // Keep a consistent native placeholder for missing, invalid, or failed image URLs.
+    // The placeholder remains visible until a valid remote image has loaded.
+    view.image = [UIImage systemImageNamed:placeholderSymbol ?: @"app.dashed"];
+    view.contentMode = UIViewContentModeScaleAspectFit;
+    view.tintColor = UIColor.secondaryLabelColor;
     if (!url) return;
+
     UIImage *cached = [LCASImageCache() objectForKey:key];
-    if (cached) { view.image = cached; return; }
+    if (cached) {
+        view.image = cached;
+        view.contentMode = UIViewContentModeScaleAspectFill;
+        return;
+    }
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         UIImage *image = data ? [UIImage imageWithData:data] : nil;
         if (!image) return;
         [LCASImageCache() setObject:image forKey:key];
         dispatch_async(dispatch_get_main_queue(), ^{
             NSString *currentKey = objc_getAssociatedObject(view, &LCASImageURLAssociationKey);
-            if ([currentKey isEqualToString:key]) view.image = image;
+            if ([currentKey isEqualToString:key]) {
+                view.image = image;
+                view.contentMode = UIViewContentModeScaleAspectFill;
+            }
         });
     }];
     [task resume];
@@ -204,7 +217,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [titles addArrangedSubview:[self label:LCASString(self.app[@"developerName"]) ?: LCASString(self.app[@"bundleIdentifier"]) ?: @"" style:UIFontTextStyleSubheadline color:UIColor.secondaryLabelColor]];
     [hero addArrangedSubview:titles];
     [stack addArrangedSubview:hero];
-    LCASLoadImage(icon, self.app[@"iconURL"], self.sourceURL);
+    LCASLoadImage(icon, LCASString(self.app[@"iconURL"]), self.sourceURL, @"app.fill");
 
     NSDictionary *latest = nil;
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
@@ -262,7 +275,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             [shot.widthAnchor constraintEqualToConstant:210].active = YES;
             [shot.heightAnchor constraintEqualToConstant:390].active = YES;
             [images addArrangedSubview:shot];
-            LCASLoadImage(shot, url, self.sourceURL);
+            LCASLoadImage(shot, url, self.sourceURL, @"photo");
         }
         [gallery addSubview:images];
         images.translatesAutoresizingMaskIntoConstraints = NO;
@@ -488,7 +501,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.summaryLabel.text = LCASString(app[@"subtitle"]) ?: LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"";
     self.openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", name];
     self.installButton.accessibilityLabel = [NSString stringWithFormat:@"Get %@", name];
-    LCASLoadImage(self.appIcon, LCASString(app[@"iconURL"]), sourceURL);
+    LCASLoadImage(self.appIcon, LCASString(app[@"iconURL"]), sourceURL, @"app.fill");
 }
 - (void)openTapped { if (self.openHandler && self.app) self.openHandler(self.app); }
 - (void)installTapped { if (self.installHandler && self.app) self.installHandler(self.app); }
@@ -555,6 +568,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.tableView.directionalLockEnabled = YES;
     self.tableView.alwaysBounceHorizontal = NO;
     self.tableView.showsHorizontalScrollIndicator = NO;
+    // Match the Sources home page: use the standard, automatically fading
+    // system vertical scroll indicator with no custom indicator styling.
+    self.tableView.showsVerticalScrollIndicator = YES;
+    self.tableView.indicatorStyle = UIScrollViewIndicatorStyleDefault;
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
     self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
@@ -620,7 +638,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     }
     [hero addArrangedSubview:headings];
     [stack addArrangedSubview:hero];
-    LCASLoadImage(icon, LCASString(self.source[@"iconURL"]), self.sourceURL);
+    LCASLoadImage(icon, LCASString(self.source[@"iconURL"]), self.sourceURL, @"shippingbox");
 
     NSString *subtitle = LCASString(self.source[@"subtitle"]);
     if (subtitle.length) {
@@ -1195,7 +1213,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [get.heightAnchor constraintEqualToConstant:34],
         [row.heightAnchor constraintEqualToConstant:92]
     ]];
-    LCASLoadImage(icon, LCASString(app[@"iconURL"]), url);
+    LCASLoadImage(icon, LCASString(app[@"iconURL"]), url, @"app.fill");
     return row;
 }
 - (void)openSearchAppRow:(UIControl *)sender {
@@ -1367,7 +1385,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             card.subtitleLabel.text = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
             card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
             if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
-            LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url);
+            LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url, @"shippingbox");
             [self.contentStack addArrangedSubview:[self sourceRowForCard:card url:url]];
         }
     }
