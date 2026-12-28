@@ -112,11 +112,21 @@ static NSString *LCASString(id value) {
     return [value isKindOfClass:NSString.class] ? (NSString *)value : nil;
 }
 
+static BOOL LCASIsWebURL(NSURL *url) {
+    NSString *scheme = url.scheme.lowercaseString;
+    return url && url.host.length && ([scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"]);
+}
 static NSURL *LCASResolveURL(NSString *value, NSString *base) {
-    if (![value isKindOfClass:NSString.class] || value.length == 0) return nil;
-    NSURL *absolute = [NSURL URLWithString:value];
-    if (absolute.scheme.length) return absolute;
-    return [NSURL URLWithString:value relativeToURL:[NSURL URLWithString:base]].absoluteURL;
+    if (![value isKindOfClass:NSString.class]) return nil;
+    NSString *trimmed = [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (trimmed.length == 0) return nil;
+    NSURL *candidate = [NSURL URLWithString:trimmed];
+    if (!candidate.scheme.length && base.length) {
+        NSURL *baseURL = [NSURL URLWithString:base];
+        if (!LCASIsWebURL(baseURL)) return nil;
+        candidate = [NSURL URLWithString:trimmed relativeToURL:baseURL].absoluteURL;
+    }
+    return LCASIsWebURL(candidate) ? candidate : nil;
 }
 
 static char LCASImageURLAssociationKey;
@@ -128,6 +138,7 @@ static NSCache<NSString *, UIImage *> *LCASImageCache(void) {
     return cache;
 }
 static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NSString *placeholderSymbol) {
+    if (![view isKindOfClass:UIImageView.class]) return;
     NSURL *url = LCASResolveURL(value, base);
     NSString *key = url.absoluteString;
     objc_setAssociatedObject(view, &LCASImageURLAssociationKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
@@ -145,8 +156,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         view.contentMode = UIViewContentModeScaleAspectFill;
         return;
     }
-    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        UIImage *image = data ? [UIImage imageWithData:data] : nil;
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReturnCacheDataElseLoad timeoutInterval:20.0];
+    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        if (error || ![response isKindOfClass:NSHTTPURLResponse.class]) return;
+        NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
+        NSString *mime = http.MIMEType.lowercaseString;
+        if (http.statusCode < 200 || http.statusCode >= 300 ||
+            ![mime hasPrefix:@"image/"] || data.length == 0 || data.length > 12 * 1024 * 1024) return;
+        UIImage *image = [UIImage imageWithData:data];
         if (!image) return;
         [LCASImageCache() setObject:image forKey:key];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -654,8 +671,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     return stack;
 }
 - (void)updateHeaderSize {
+    if (!self.tableView || !self.tableHeader || !self.headerWidthConstraint) return;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
-    if (width <= 0) return;
+    if (!isfinite(width) || width <= 0) return;
     self.headerWidthConstraint.constant = width;
     self.tableHeader.frame = CGRectMake(0, 0, width, MAX(1, CGRectGetHeight(self.tableHeader.frame)));
     CGSize size = [self.tableHeader systemLayoutSizeFittingSize:CGSizeMake(width, UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
@@ -669,8 +687,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [super viewDidLayoutSubviews];
     [self updateHeaderSize];
 }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.visibleApps.count; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return (NSInteger)MIN(self.visibleApps.count, (NSUInteger)NSIntegerMax);
+}
 - (void)loadNextAppBatch {
+    if (!self.tableView || !self.visibleApps || !self.filteredApps) return;
     NSUInteger current = self.visibleApps.count;
     if (current >= self.filteredApps.count) return;
     NSUInteger next = MIN(current + 30, self.filteredApps.count);
@@ -686,7 +707,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
-    NSDictionary *app = self.visibleApps[indexPath.row];
+    if (indexPath.section != 0 || indexPath.row < 0 || (NSUInteger)indexPath.row >= self.visibleApps.count) return cell;
+    id candidate = self.visibleApps[(NSUInteger)indexPath.row];
+    if (![candidate isKindOfClass:NSDictionary.class]) return cell;
+    NSDictionary *app = candidate;
     [cell configureWithApp:app sourceURL:self.sourceURL];
     // Render the app list as one grouped card: only the first and last rows
     // receive outer corner radii; adjoining rows stay square at the seams.
@@ -1092,6 +1116,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
 
 - (void)openAppFromSearch:(NSDictionary *)context {
+    if (![context isKindOfClass:NSDictionary.class] || ![context[@"app"] isKindOfClass:NSDictionary.class]) return;
     LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
     detail.app = context[@"app"];
     detail.sourceURL = context[@"url"];
@@ -1242,6 +1267,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 
 - (void)removeSource:(NSString *)url {
+    if (![url isKindOfClass:NSString.class] || url.length == 0 || !self.sourceURLs) return;
     [self.sourceURLs removeObject:url];
     [self.sourceData removeObjectForKey:url];
     [self persistSources];
@@ -1268,6 +1294,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 
 - (void)renderSources {
+    if (!self.contentStack || !self.sourceURLs || !self.sourceData) return;
     for (UIView *view in self.contentStack.arrangedSubviews) {
         [self.contentStack removeArrangedSubview:view];
         [view removeFromSuperview];
@@ -1399,6 +1426,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @end
 
 static void hookedRegisterTabBarItem(id self, SEL _cmd, LCSourceViewControllerBuilder builder, NSString *tag, NSString *tabBarText, NSString *tabBarSystemImage) {
+    if (!originalRegisterTabBarItem) {
+        NSLog(@"[LC-AppStore-Sources] ERROR: original tab registration IMP is unavailable");
+        return;
+    }
     if ([tag isEqualToString:@"sources"]) {
         NSLog(@"[LC-AppStore-Sources] intercepted Sources tab registration; original builder=%@", builder ? @"present" : @"nil");
         LCSourceViewControllerBuilder replacement = ^UIViewController *{
@@ -1425,7 +1456,16 @@ static void LCAppStoreSourcesInstallHook(void) {
             NSLog(@"[LC-AppStore-Sources] ERROR: registration selector not found");
             return;
         }
-        originalRegisterTabBarItem = (LCRegisterTabBarItemIMP)method_getImplementation(method);
+        IMP currentIMP = method_getImplementation(method);
+        if (currentIMP == (IMP)hookedRegisterTabBarItem) {
+            NSLog(@"[LC-AppStore-Sources] Hook is already installed");
+            return;
+        }
+        originalRegisterTabBarItem = (LCRegisterTabBarItemIMP)currentIMP;
+        if (!originalRegisterTabBarItem) {
+            NSLog(@"[LC-AppStore-Sources] ERROR: original registration IMP is null");
+            return;
+        }
         method_setImplementation(method, (IMP)hookedRegisterTabBarItem);
         NSLog(@"[LC-AppStore-Sources] Hook installed for LCUITweakHelper Sources registration");
     }
