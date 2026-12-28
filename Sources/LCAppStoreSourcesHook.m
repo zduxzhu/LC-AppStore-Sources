@@ -401,6 +401,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, strong) UIButton *openButton;
 @property (nonatomic, strong) UIButton *installButton;
 @property (nonatomic, strong) UIView *separatorView;
+@property (nonatomic, assign) CGFloat rowHorizontalInset;
 @property (nonatomic, copy) NSDictionary *app;
 @property (nonatomic, copy) NSString *sourceURL;
 @property (nonatomic, copy) void (^openHandler)(NSDictionary *app);
@@ -413,12 +414,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [super layoutSubviews];
     // Rows touch vertically and form one grouped surface; only the outer
     // container is rounded. Keep the 16pt horizontal page gutter.
-    self.contentView.frame = CGRectInset(self.bounds, 16.0, 0.0);
+    self.contentView.frame = CGRectInset(self.bounds, self.rowHorizontalInset, 0.0);
 }
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
     if (!self) return nil;
     self.selectionStyle = UITableViewCellSelectionStyleNone;
+    self.rowHorizontalInset = 16.0;
     self.backgroundColor = UIColor.clearColor;
     self.contentView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     self.contentView.layer.cornerRadius = 18;
@@ -1499,6 +1501,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         for (NSUInteger i = 0; i < appMatches.count; i++) {
             NSDictionary *entry = appMatches[i];
             LCASAppRowCell *cell = (LCASAppRowCell *)[self searchAppRow:entry[@"app"] sourceURL:entry[@"url"]];
+            // The search page's contentStack already supplies the same 16pt
+            // page gutter as the source detail table. Do not inset the row a
+            // second time, or search results become visibly narrower.
+            cell.rowHorizontalInset = 0.0;
             UIRectCorner corners = 0;
             if (appMatches.count == 1) corners = UIRectCornerAllCorners;
             else if (i == 0) corners = UIRectCornerTopLeft | UIRectCornerTopRight;
