@@ -449,6 +449,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @property (nonatomic, strong) NSArray<NSDictionary *> *filteredApps;
 @property (nonatomic, strong) UIView *tableHeader;
 @property (nonatomic, strong) UILabel *appsSectionLabel;
+@property (nonatomic, strong) NSLayoutConstraint *headerWidthConstraint;
 @property (nonatomic, assign) NSUInteger searchGeneration;
 @end
 
@@ -504,7 +505,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.tableView.tableHeaderView = self.tableHeader;
     [self updateHeaderSize];
     UILabel *empty = [UILabel new];
-    empty.text = LCASL(@"NoResults");
+    empty.text = self.allApps.count ? LCASL(@"NoResults") : LCASL(@"NoApps");
     empty.textColor = UIColor.secondaryLabelColor;
     empty.textAlignment = NSTextAlignmentCenter;
     empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -518,6 +519,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     stack.layoutMargins = UIEdgeInsetsMake(12, 0, 16, 0);
     stack.layoutMarginsRelativeArrangement = YES;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
+    self.headerWidthConstraint = [stack.widthAnchor constraintEqualToConstant:MAX(1, CGRectGetWidth(self.view.bounds))];
+    self.headerWidthConstraint.active = YES;
 
     UIStackView *hero = [UIStackView new];
     hero.axis = UILayoutConstraintAxisHorizontal;
@@ -581,10 +584,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 - (void)updateHeaderSize {
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (width <= 0) return;
-    self.tableHeader.frame = CGRectMake(0, 0, width, 1);
+    self.headerWidthConstraint.constant = width;
+    self.tableHeader.frame = CGRectMake(0, 0, width, MAX(1, CGRectGetHeight(self.tableHeader.frame)));
     CGSize size = [self.tableHeader systemLayoutSizeFittingSize:CGSizeMake(width, UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
-    self.tableHeader.frame = CGRectMake(0, 0, width, ceil(size.height));
-    self.tableView.tableHeaderView = self.tableHeader;
+    CGFloat height = ceil(size.height);
+    if (fabs(CGRectGetHeight(self.tableHeader.frame) - height) > 0.5 || fabs(CGRectGetWidth(self.tableHeader.frame) - width) > 0.5) {
+        self.tableHeader.frame = CGRectMake(0, 0, width, height);
+        self.tableView.tableHeaderView = self.tableHeader;
+    }
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
@@ -627,17 +634,24 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSUInteger generation = ++self.searchGeneration;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (generation != self.searchGeneration) return;
-        if (!query.length) { self.filteredApps = self.allApps; }
-        else {
-            NSMutableArray *matches = [NSMutableArray array];
-            for (NSDictionary *app in self.allApps) {
-                NSString *terms = [[@[LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"", LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @"", LCASString(app[@"localizedDescription"]) ?: @""] componentsJoinedByString:@" "] lowercaseString];
-                if ([terms containsString:query]) [matches addObject:app];
+        NSArray<NSDictionary *> *apps = self.allApps;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSArray<NSDictionary *> *matches = apps;
+            if (query.length) {
+                NSMutableArray *filtered = [NSMutableArray array];
+                for (NSDictionary *app in apps) {
+                    NSString *terms = [[@[LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"", LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @"", LCASString(app[@"localizedDescription"]) ?: @""] componentsJoinedByString:@" "] lowercaseString];
+                    if ([terms containsString:query]) [filtered addObject:app];
+                }
+                matches = [filtered copy];
             }
-            self.filteredApps = matches;
-        }
-        [self.tableView reloadData];
-        if ([self.tableView.backgroundView isKindOfClass:UILabel.class]) ((UILabel *)self.tableView.backgroundView).hidden = self.filteredApps.count > 0;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (generation != self.searchGeneration) return;
+                self.filteredApps = matches;
+                [self.tableView reloadData];
+                if ([self.tableView.backgroundView isKindOfClass:UILabel.class]) ((UILabel *)self.tableView.backgroundView).hidden = self.filteredApps.count > 0;
+            });
+        });
     });
 }
 - (void)refreshSource { if (self.refreshHandler) self.refreshHandler(); }
