@@ -225,11 +225,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // rather than pinning it to the bottom edge of the screen.
     LCASAppDetailButton *install = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
     [install setTitle:LCASL(@"Get") forState:UIControlStateNormal];
-    install.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    [install setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    install.backgroundColor = UIColor.systemBlueColor;
-    install.layer.cornerRadius = 16;
-    install.contentEdgeInsets = UIEdgeInsetsMake(8, 16, 8, 16);
+    install.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    [install setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
+    install.backgroundColor = UIColor.tertiarySystemFillColor;
+    install.layer.cornerRadius = 15;
+    install.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
+    [install.widthAnchor constraintEqualToConstant:62].active = YES;
+    [install.heightAnchor constraintEqualToConstant:34].active = YES;
     [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
     [hero addArrangedSubview:install];
 
@@ -440,8 +442,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     actions.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:actions];
     [NSLayoutConstraint activateConstraints:@[
-        [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:4],
-        [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-4],
+        [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:20],
+        [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-20],
         [actions.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
         [actions.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
         [self.openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
@@ -550,7 +552,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.tableView.indicatorStyle = UIScrollViewIndicatorStyleDefault;
     // The table's content is inset 16pt from the screen edges, but its
     // indicator should align with the full-width Sources home scroll view.
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, -16, 0, -16);
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
     self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
@@ -560,8 +562,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAppRowCell"];
     [self.view addSubview:self.tableView];
     [NSLayoutConstraint activateConstraints:@[
-        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:16],
-        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.tableView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor]
     ]];
@@ -580,7 +582,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 14;
-    stack.layoutMargins = UIEdgeInsetsMake(12, 0, 16, 0);
+    stack.layoutMargins = UIEdgeInsetsMake(12, 16, 16, 16);
     stack.layoutMarginsRelativeArrangement = YES;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     self.headerWidthConstraint = [stack.widthAnchor constraintEqualToConstant:MAX(1, CGRectGetWidth(self.view.bounds))];
