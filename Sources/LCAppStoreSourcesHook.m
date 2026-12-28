@@ -47,7 +47,7 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         _subtitleLabel = [UILabel new];
         _subtitleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
         _subtitleLabel.textColor = UIColor.secondaryLabelColor;
-        _subtitleLabel.numberOfLines = 2;
+        _subtitleLabel.numberOfLines = 1;
 
         _metaLabel = [UILabel new];
         _metaLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
