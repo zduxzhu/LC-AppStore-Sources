@@ -128,6 +128,7 @@ static NSURL *LCASResolveURL(NSString *value, NSString *base) {
 }
 
 static char LCASImageURLAssociationKey;
+static char LCASSwipeStartOffsetAssociationKey;
 static NSCache<NSString *, UIImage *> *LCASImageCache(void) {
     static NSCache<NSString *, UIImage *> *cache;
     static dispatch_once_t onceToken;
@@ -658,6 +659,26 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
     NSDictionary *app = self.visibleApps[indexPath.row];
     [cell configureWithApp:app sourceURL:self.sourceURL];
+    // Render the app list as one grouped card: only the first and last rows
+    // receive outer corner radii; adjoining rows stay square at the seams.
+    NSUInteger rowCount = self.visibleApps.count;
+    UIRectCorner corners = 0;
+    if (rowCount == 1) {
+        corners = UIRectCornerAllCorners;
+    } else if (indexPath.row == 0) {
+        corners = UIRectCornerTopLeft | UIRectCornerTopRight;
+    } else if (indexPath.row == rowCount - 1) {
+        corners = UIRectCornerBottomLeft | UIRectCornerBottomRight;
+    }
+    cell.contentView.layer.cornerRadius = corners ? 18.0 : 0.0;
+    if (@available(iOS 11.0, *)) {
+        CACornerMask mask = 0;
+        if (corners & UIRectCornerTopLeft) mask |= kCALayerMinXMinYCorner;
+        if (corners & UIRectCornerTopRight) mask |= kCALayerMaxXMinYCorner;
+        if (corners & UIRectCornerBottomLeft) mask |= kCALayerMinXMaxYCorner;
+        if (corners & UIRectCornerBottomRight) mask |= kCALayerMaxXMaxYCorner;
+        cell.contentView.layer.maskedCorners = mask;
+    }
     __weak typeof(self) weakSelf = self;
     cell.openHandler = ^(NSDictionary *selectedApp) {
         LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
@@ -958,18 +979,31 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     if (!container || !card) return;
     if (pan.state == UIGestureRecognizerStateBegan) {
         if (self.activeSwipeCard && self.activeSwipeCard != card) {
-            [UIView animateWithDuration:0.18 animations:^{ self.activeSwipeCard.transform = CGAffineTransformIdentity; }];
+            LCASSourceCard *previous = self.activeSwipeCard;
+            [UIView animateWithDuration:0.18 animations:^{ previous.transform = CGAffineTransformIdentity; }];
         }
         self.activeSwipeCard = (LCASSourceCard *)card;
-        if (card.transform.tx < -1.0) self.openSwipeSourceURL = ((LCASSourceCard *)card).sourceURL;
+        CGFloat startOffset = card.transform.tx;
+        objc_setAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey, @(startOffset), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (startOffset < -1.0) self.openSwipeSourceURL = ((LCASSourceCard *)card).sourceURL;
     }
-    CGFloat x = [pan translationInView:container].x;
-    if (pan.state == UIGestureRecognizerStateChanged) card.transform = CGAffineTransformMakeTranslation(MIN(0, MAX(-136, x)), 0);
-    else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
-        CGFloat offset = x < -58 ? -136 : 0;
+    CGFloat startOffset = [objc_getAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey) doubleValue];
+    CGFloat translation = [pan translationInView:container].x;
+    CGFloat proposedOffset = MIN(0, MAX(-136, startOffset + translation));
+    if (pan.state == UIGestureRecognizerStateChanged) {
+        card.transform = CGAffineTransformMakeTranslation(proposedOffset, 0);
+    } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
+        // Base the snap decision on the card's original position plus this
+        // gesture. A left swipe on an already-open card must keep it open;
+        // only a rightward gesture should move it back toward zero.
+        CGFloat projectedOffset = proposedOffset + [pan velocityInView:container].x * 0.12;
+        CGFloat offset = projectedOffset < -68.0 ? -136.0 : 0.0;
         self.openSwipeSourceURL = offset ? ((LCASSourceCard *)card).sourceURL : nil;
         if (!offset) self.activeSwipeCard = nil;
-        [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformMakeTranslation(offset, 0); } completion:nil];
+        [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+            card.transform = CGAffineTransformMakeTranslation(offset, 0);
+        } completion:nil];
+        objc_setAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 - (void)refreshSwipeSource:(UIButton *)sender {
