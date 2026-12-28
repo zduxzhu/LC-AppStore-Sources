@@ -488,7 +488,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.openButton addSubview:self.appIcon];
     [self.openButton addSubview:labels];
     [NSLayoutConstraint activateConstraints:@[
-        [self.appIcon.leadingAnchor constraintEqualToAnchor:self.openButton.leadingAnchor constant:14],
+        [self.appIcon.leadingAnchor constraintEqualToAnchor:self.openButton.leadingAnchor constant:0],
         [self.appIcon.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
         [labels.leadingAnchor constraintEqualToAnchor:self.appIcon.trailingAnchor constant:12],
         [labels.trailingAnchor constraintEqualToAnchor:self.openButton.trailingAnchor constant:-12],
