@@ -400,6 +400,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, strong) UILabel *summaryLabel;
 @property (nonatomic, strong) UIButton *openButton;
 @property (nonatomic, strong) UIButton *installButton;
+@property (nonatomic, strong) UIView *separatorView;
 @property (nonatomic, copy) NSDictionary *app;
 @property (nonatomic, copy) NSString *sourceURL;
 @property (nonatomic, copy) void (^openHandler)(NSDictionary *app);
@@ -410,9 +411,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @implementation LCASAppRowCell
 - (void)layoutSubviews {
     [super layoutSubviews];
-    // Keep the table/scroll indicator full-width like the Sources home page,
-    // while visually inseting each app card by 16pt with a small vertical gap.
-    self.contentView.frame = CGRectInset(self.bounds, 16.0, 4.0);
+    // Rows touch vertically and form one grouped surface; only the outer
+    // container is rounded. Keep the 16pt horizontal page gutter.
+    self.contentView.frame = CGRectInset(self.bounds, 16.0, 0.0);
 }
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
@@ -488,11 +489,19 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     actions.spacing = 8;
     actions.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:actions];
+    self.separatorView = [UIView new];
+    self.separatorView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.separatorView.backgroundColor = UIColor.separatorColor;
+    [self.contentView addSubview:self.separatorView];
     [NSLayoutConstraint activateConstraints:@[
         [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:20],
         [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-20],
         [actions.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
         [actions.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+        [self.separatorView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:20],
+        [self.separatorView.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-20],
+        [self.separatorView.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+        [self.separatorView.heightAnchor constraintEqualToConstant:0.5],
         [self.openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
         [self.installButton.widthAnchor constraintGreaterThanOrEqualToConstant:62]
     ]];
@@ -512,6 +521,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.nameLabel.text = nil;
     self.metadataLabel.text = nil;
     self.summaryLabel.text = nil;
+    self.separatorView.hidden = NO;
 }
 - (void)configureWithApp:(NSDictionary *)app sourceURL:(NSString *)sourceURL {
     if (![app isKindOfClass:NSDictionary.class]) app = @{};
@@ -605,7 +615,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // Card insets are applied by the cell itself, never by negative indicator insets.
     self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
-    self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentAutomatic;
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     self.tableView.rowHeight = 92;
@@ -615,8 +625,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [NSLayoutConstraint activateConstraints:@[
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
-        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor]
+        [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     self.tableHeader = [self buildSourceHeader];
     self.tableView.tableHeaderView = self.tableHeader;
@@ -726,6 +736,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.visibleApps = [self.filteredApps subarrayWithRange:NSMakeRange(0, next)];
     NSMutableArray<NSIndexPath *> *paths = [NSMutableArray arrayWithCapacity:next - current];
     for (NSUInteger row = current; row < next; row++) [paths addObject:[NSIndexPath indexPathForRow:row inSection:0]];
+    // The previous final row now becomes an interior row in the grouped list.
+    LCASAppRowCell *previousLast = (LCASAppRowCell *)[self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)current - 1 inSection:0]];
+    previousLast.separatorView.hidden = NO;
     [self.tableView insertRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationFade];
 }
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
@@ -752,6 +765,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         corners = UIRectCornerBottomLeft | UIRectCornerBottomRight;
     }
     cell.contentView.layer.cornerRadius = corners ? 18.0 : 0.0;
+    cell.separatorView.hidden = (indexPath.row == (NSInteger)rowCount - 1);
     if (@available(iOS 11.0, *)) {
         CACornerMask mask = 0;
         if (corners & UIRectCornerTopLeft) mask |= kCALayerMinXMinYCorner;
@@ -1063,8 +1077,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [remove addTarget:self action:@selector(deleteSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
     objc_setAssociatedObject(remove, @selector(deleteSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
     card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.layer.cornerRadius = 18.0;
+    card.layer.cornerRadius = 0.0;
     card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.borderWidth = 0.0;
     card.clipsToBounds = YES;
     if ([self.openSwipeSourceURL isEqualToString:url]) {
         card.transform = CGAffineTransformMakeTranslation(-136, 0);
@@ -1075,6 +1090,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [container addSubview:update];
     [container addSubview:remove];
     [container addSubview:card];
+    UIView *divider = [UIView new];
+    divider.translatesAutoresizingMaskIntoConstraints = NO;
+    divider.backgroundColor = UIColor.separatorColor;
+    [container addSubview:divider];
+    objc_setAssociatedObject(container, @selector(sourceRowForCard:url:), divider, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [NSLayoutConstraint activateConstraints:@[
         [container.heightAnchor constraintEqualToConstant:84],
         [update.trailingAnchor constraintEqualToAnchor:remove.leadingAnchor],
@@ -1088,7 +1108,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
         [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
         [card.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor]
+        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [divider.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [divider.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+        [divider.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+        [divider.heightAnchor constraintEqualToConstant:0.5]
     ]];
     UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
     pan.delegate = self;
@@ -1480,7 +1504,15 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         section.text = LCASL(@"Sources");
         section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
         [self.contentStack addArrangedSubview:section];
-        for (NSDictionary *entry in sourceMatches) {
+        UIStackView *sourceGroup = [UIStackView new];
+        sourceGroup.axis = UILayoutConstraintAxisVertical;
+        sourceGroup.spacing = 0;
+        sourceGroup.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        sourceGroup.layer.cornerRadius = 18.0;
+        sourceGroup.layer.cornerCurve = kCACornerCurveContinuous;
+        sourceGroup.clipsToBounds = YES;
+        for (NSUInteger i = 0; i < sourceMatches.count; i++) {
+            NSDictionary *entry = sourceMatches[i];
             NSString *url = entry[@"url"];
             NSDictionary *data = entry[@"data"];
             NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
@@ -1494,8 +1526,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
             if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
             LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url, @"shippingbox");
-            [self.contentStack addArrangedSubview:[self sourceRowForCard:card url:url]];
+            UIView *row = [self sourceRowForCard:card url:url];
+            UIView *divider = objc_getAssociatedObject(row, @selector(sourceRowForCard:url:));
+            if (i == sourceMatches.count - 1) divider.hidden = YES;
+            [sourceGroup addArrangedSubview:row];
         }
+        [self.contentStack addArrangedSubview:sourceGroup]
     }
 
     if (appMatches.count) {
