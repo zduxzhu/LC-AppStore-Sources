@@ -380,23 +380,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.openButton.exclusiveTouch = YES;
     [self.openButton addTarget:self action:@selector(openTapped) forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    chevron.translatesAutoresizingMaskIntoConstraints = NO;
-    chevron.tintColor = UIColor.tertiaryLabelColor;
-    chevron.userInteractionEnabled = NO;
-    [chevron.widthAnchor constraintEqualToConstant:9].active = YES;
-    [chevron.heightAnchor constraintEqualToConstant:14].active = YES;
     [self.openButton addSubview:self.appIcon];
     [self.openButton addSubview:labels];
-    [self.openButton addSubview:chevron];
     [NSLayoutConstraint activateConstraints:@[
         [self.appIcon.leadingAnchor constraintEqualToAnchor:self.openButton.leadingAnchor constant:14],
         [self.appIcon.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
         [labels.leadingAnchor constraintEqualToAnchor:self.appIcon.trailingAnchor constant:12],
-        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:chevron.leadingAnchor constant:-8],
+        [labels.trailingAnchor constraintEqualToAnchor:self.openButton.trailingAnchor constant:-12],
         [labels.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
-        [chevron.trailingAnchor constraintEqualToAnchor:self.openButton.trailingAnchor constant:-8],
-        [chevron.centerYAnchor constraintEqualToAnchor:self.openButton.centerYAnchor],
         [self.openButton.heightAnchor constraintGreaterThanOrEqualToConstant:80]
     ]];
 
@@ -513,6 +504,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    // Details are opened exclusively by the app row's explicit tap button.
+    // UITableView selection is disabled so scroll/drag gestures cannot navigate.
+    self.tableView.allowsSelection = NO;
+    self.tableView.allowsMultipleSelection = NO;
     // Lock the scroll view to its dominant axis: this page is vertically scrollable only.
     self.tableView.directionalLockEnabled = YES;
     self.tableView.alwaysBounceHorizontal = NO;
@@ -641,14 +636,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     if (scrollView != self.tableView || self.visibleApps.count >= self.filteredApps.count) return;
     CGFloat remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.size.height);
     if (remaining < 500) [self loadNextAppBatch];
-}
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (indexPath.row < 0 || indexPath.row >= self.filteredApps.count) return;
-    NSDictionary *selectedApp = self.visibleApps[indexPath.row];
-    LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
-    detail.app = selectedApp;
-    detail.sourceURL = self.sourceURL;
-    [self.navigationController pushViewController:detail animated:YES];
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
@@ -1117,17 +1104,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     labels.userInteractionEnabled = NO;
     labels.translatesAutoresizingMaskIntoConstraints = NO;
 
-    UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    chevron.translatesAutoresizingMaskIntoConstraints = NO;
-    chevron.tintColor = UIColor.tertiaryLabelColor;
-    chevron.userInteractionEnabled = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [chevron.widthAnchor constraintEqualToConstant:9],
-        [chevron.heightAnchor constraintEqualToConstant:14]
-    ]];
     [open addSubview:icon];
     [open addSubview:labels];
-    [open addSubview:chevron];
 
     UIButton *get = [UIButton buttonWithType:UIButtonTypeSystem];
     [get setTitle:LCASL(@"Get") forState:UIControlStateNormal];
@@ -1150,10 +1128,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [icon.leadingAnchor constraintEqualToAnchor:open.leadingAnchor constant:10],
         [icon.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
         [labels.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
-        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:chevron.leadingAnchor constant:-8],
+        [labels.trailingAnchor constraintEqualToAnchor:open.trailingAnchor constant:-10],
         [labels.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
-        [chevron.trailingAnchor constraintEqualToAnchor:open.trailingAnchor constant:-8],
-        [chevron.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
         [get.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
         [get.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
         [get.widthAnchor constraintGreaterThanOrEqualToConstant:62],
