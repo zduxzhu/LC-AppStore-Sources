@@ -857,6 +857,154 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 @end
 
+
+@interface LCASRecommendedSourcesViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
+@property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, copy) NSString *filterText;
+@property (nonatomic, strong) NSArray<NSDictionary *> *recommendations;
+@property (nonatomic, strong) NSMutableSet<NSString *> *checkingURLs;
+@property (nonatomic, strong) NSMutableSet<NSString *> *addedURLs;
+@end
+@implementation LCASRecommendedSourcesViewController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = [LCASLanguageCode() isEqualToString:@"zh"] ? @"推荐源" : @"Recommended";
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.filterText = @"";
+    self.checkingURLs = [NSMutableSet set];
+    self.addedURLs = [NSMutableSet setWithArray:[[NSUserDefaults standardUserDefaults] arrayForKey:LCASDefaultsKey] ?: @[]];
+    self.recommendations = @[
+        @{@"name":@"AppTesters IPA Repo", @"subtitle":@"综合应用与实用工具", @"url":@"https://repository.apptesters.org", @"symbol":@"app.fill"},
+        @{@"name":@"OwO Source", @"subtitle":@"应用与插件合集", @"url":@"https://repo.owo.network/", @"symbol":@"cat.fill"},
+        @{@"name":@"driftywinds' AltStore Repo", @"subtitle":@"修改版应用与工具", @"url":@"https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/apps.json", @"symbol":@"wind"},
+        @{@"name":@"TTJB IPA Repo", @"subtitle":@"综合应用库", @"url":@"https://ipa.thuthuatjb.com/repo", @"symbol":@"shippingbox.fill"}
+    ];
+    self.searchBar = [UISearchBar new];
+    self.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
+    self.searchBar.placeholder = @"搜索源名称或链接";
+    self.searchBar.delegate = self;
+    [self.view addSubview:self.searchBar];
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
+    self.tableView.rowHeight = 92;
+    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [self.view addSubview:self.tableView];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 1, 58)];
+    UILabel *hint = [UILabel new];
+    hint.translatesAutoresizingMaskIntoConstraints = NO;
+    hint.text = @"精选第三方源 · 添加前自动检查链接和 JSON 格式";
+    hint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    hint.textColor = UIColor.secondaryLabelColor;
+    hint.numberOfLines = 2;
+    [header addSubview:hint];
+    [NSLayoutConstraint activateConstraints:@[
+        [hint.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:18],
+        [hint.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-18],
+        [hint.topAnchor constraintEqualToAnchor:header.topAnchor constant:12],
+        [hint.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8]
+    ]];
+    self.tableView.tableHeaderView = header;
+}
+- (NSArray<NSDictionary *> *)visibleItems {
+    NSString *q = self.filterText.lowercaseString ?: @"";
+    if (!q.length) return self.recommendations;
+    NSPredicate *p = [NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings) {
+        return [item[@"name"].lowercaseString containsString:q] || [item[@"url"].lowercaseString containsString:q] || [item[@"subtitle"].lowercaseString containsString:q];
+    }];
+    return [self.recommendations filteredArrayUsingPredicate:p];
+}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.visibleItems.count; }
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    NSDictionary *item = self.visibleItems[indexPath.row];
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.imageView.image = [UIImage systemImageNamed:item[@"symbol"]];
+    cell.imageView.tintColor = UIColor.systemBlueColor;
+    cell.textLabel.text = item[@"name"];
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@\n%@", item[@"subtitle"], item[@"url"]];
+    cell.detailTextLabel.numberOfLines = 2;
+    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.tag = indexPath.row;
+    button.frame = CGRectMake(0, 0, 76, 34);
+    button.layer.cornerRadius = 17;
+    button.backgroundColor = UIColor.tertiarySystemFillColor;
+    NSString *url = item[@"url"];
+    BOOL checking = [self.checkingURLs containsObject:url];
+    BOOL added = [self.addedURLs containsObject:url];
+    [button setTitle:checking ? @"检查中…" : (added ? @"已添加" : @"添加") forState:UIControlStateNormal];
+    button.enabled = !checking && !added;
+    [button addTarget:self action:@selector(addRecommendedSource:) forControlEvents:UIControlEventTouchUpInside];
+    cell.accessoryView = button;
+    return cell;
+}
+- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {
+    self.filterText = searchText ?: @"";
+    [self.tableView reloadData];
+}
+- (void)addRecommendedSource:(UIButton *)sender {
+    NSArray *items = self.visibleItems;
+    if (sender.tag < 0 || sender.tag >= items.count) return;
+    NSDictionary *item = items[sender.tag];
+    NSString *source = item[@"url"];
+    if (![source isKindOfClass:NSString.class] || !source.length || [self.checkingURLs containsObject:source] || [self.addedURLs containsObject:source]) return;
+    NSURL *url = LCASResolveURL(source, nil);
+    if (!url) { [self showResult:@"源地址格式无效，未添加。"]; return; }
+    [self.checkingURLs addObject:source];
+    [self.tableView reloadData];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
+    request.HTTPMethod = @"GET";
+    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *failure = nil;
+        NSDictionary *json = nil;
+        if (error) failure = error.localizedDescription ?: @"网络请求失败";
+        else if (![response isKindOfClass:NSHTTPURLResponse.class]) failure = @"服务器响应无效";
+        else if (((NSHTTPURLResponse *)response).statusCode < 200 || ((NSHTTPURLResponse *)response).statusCode >= 300) failure = [NSString stringWithFormat:@"HTTP %ld", (long)((NSHTTPURLResponse *)response).statusCode];
+        else if (data.length == 0 || data.length > 20 * 1024 * 1024) failure = @"源文件为空或超过 20 MB";
+        else {
+            NSError *parseError = nil;
+            id parsed = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+            if (![parsed isKindOfClass:NSDictionary.class] || ![parsed[@"name"] isKindOfClass:NSString.class] || ![parsed[@"name"] length] || ![parsed[@"apps"] isKindOfClass:NSArray.class]) failure = parseError.localizedDescription ?: @"JSON 不符合 AltStore 源格式";
+            else json = parsed;
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self.checkingURLs removeObject:source];
+            if (json && !failure) {
+                NSMutableArray *stored = [[[NSUserDefaults standardUserDefaults] arrayForKey:LCASDefaultsKey] mutableCopy] ?: [NSMutableArray array];
+                if (![stored containsObject:url.absoluteString]) [stored addObject:url.absoluteString];
+                [[NSUserDefaults standardUserDefaults] setObject:stored forKey:LCASDefaultsKey];
+                [self.addedURLs addObject:source];
+                [self showResult:@"源验证成功，已添加到「我的源」。"];
+            } else {
+                [self showResult:[NSString stringWithFormat:@"验证失败，未添加。\n%@", failure ?: @"未知错误"]];
+            }
+            [self.tableView reloadData];
+        });
+    }];
+    [task resume];
+}
+- (void)showResult:(NSString *)message {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"源链接检查" message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+@end
+
 @interface LCAppStoreSourcesViewController : UIViewController <UISearchResultsUpdating, UIGestureRecognizerDelegate, UIScrollViewDelegate>
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, strong) UISearchController *searchController;
@@ -941,6 +1089,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self loadStoredSources];
     [self renderSources];
 }
 
@@ -1341,6 +1490,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self openAppFromSearch:objc_getAssociatedObject(sender, @selector(openSearchAppRow:))];
 }
 
+- (void)openRecommendedSources {
+    LCASRecommendedSourcesViewController *controller = [LCASRecommendedSourcesViewController new];
+    [self.navigationController pushViewController:controller animated:YES];
+}
 - (void)refreshAll {
     if (self.sourceURLs.count == 0) {
         [self.refreshControl endRefreshing];
@@ -1454,7 +1607,22 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.summaryLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     self.summaryLabel.textColor = UIColor.tertiaryLabelColor;
     self.summaryLabel.text = [NSString stringWithFormat:@"%@ · %lu", LCASL(@"Sources"), (unsigned long)self.sourceURLs.count];
+
     [self.contentStack addArrangedSubview:self.summaryLabel];
+    UIButton *recommendedButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    recommendedButton.translatesAutoresizingMaskIntoConstraints = NO;
+    recommendedButton.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    recommendedButton.layer.cornerRadius = 18.0;
+    recommendedButton.layer.cornerCurve = kCACornerCurveContinuous;
+    recommendedButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    recommendedButton.contentEdgeInsets = UIEdgeInsetsMake(14, 16, 14, 16);
+    NSMutableAttributedString *recommendedTitle = [[NSMutableAttributedString alloc] initWithString:@"★  推荐源" attributes:@{NSFontAttributeName:[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline], NSForegroundColorAttributeName:UIColor.labelColor}];
+    [recommendedTitle appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n来自 IPARR 的精选推荐源" attributes:@{NSFontAttributeName:[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], NSForegroundColorAttributeName:UIColor.secondaryLabelColor}]];
+    [recommendedButton setAttributedTitle:recommendedTitle forState:UIControlStateNormal];
+    [recommendedButton addTarget:self action:@selector(openRecommendedSources) forControlEvents:UIControlEventTouchUpInside];
+    [self.contentStack addArrangedSubview:recommendedButton];
+    [recommendedButton.heightAnchor constraintGreaterThanOrEqualToConstant:76].active = YES;
+
 
     NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
     NSMutableArray *sourceMatches = [NSMutableArray array];
