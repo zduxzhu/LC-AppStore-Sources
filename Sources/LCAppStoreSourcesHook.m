@@ -494,11 +494,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
     self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchController.searchBar.backgroundImage = [UIImage new];
-    self.searchController.searchBar.backgroundColor = UIColor.clearColor;
-    self.searchController.searchBar.searchTextField.backgroundColor = UIColor.clearColor;
-    self.searchController.searchBar.searchTextField.borderStyle = UITextBorderStyleNone;
     self.navigationItem.searchController = self.searchController;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     self.definesPresentationContext = YES;
