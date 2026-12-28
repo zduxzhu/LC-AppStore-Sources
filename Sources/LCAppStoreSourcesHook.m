@@ -1253,89 +1253,39 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     });
 }
 - (UIView *)searchAppRow:(NSDictionary *)app sourceURL:(NSString *)url {
-    // Keep the search result row visually and behaviorally consistent with
-    // the source-detail app cell: the entire left side opens details, while
-    // the separate GET control installs the app.
-    UIView *row = [UIView new];
-    row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    row.layer.cornerRadius = 18;
-    row.layer.cornerCurve = kCACornerCurveContinuous;
-    row.clipsToBounds = YES;
-    row.translatesAutoresizingMaskIntoConstraints = NO;
+    // Reuse the exact row component used by the source-detail list so both
+    // entry points stay visually and behaviorally identical.
+    LCASAppRowCell *cell = [[LCASAppRowCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    cell.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell configureWithApp:app sourceURL:url];
+    [cell.heightAnchor constraintEqualToConstant:92.0].active = YES;
 
-    UIButton *open = [UIButton buttonWithType:UIButtonTypeSystem];
-    open.translatesAutoresizingMaskIntoConstraints = NO;
-    open.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    open.exclusiveTouch = YES;
-    [open addTarget:self action:@selector(openSearchAppRow:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(open, @selector(openSearchAppRow:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-
-    UIImageView *icon = [UIImageView new];
-    icon.translatesAutoresizingMaskIntoConstraints = NO;
-    icon.contentMode = UIViewContentModeScaleAspectFill;
-    icon.clipsToBounds = YES;
-    icon.layer.cornerRadius = 13;
-    icon.backgroundColor = UIColor.tertiarySystemFillColor;
-    [NSLayoutConstraint activateConstraints:@[
-        [icon.widthAnchor constraintEqualToConstant:56],
-        [icon.heightAnchor constraintEqualToConstant:56]
-    ]];
-
-    UILabel *name = [UILabel new];
-    name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    name.numberOfLines = 1;
-    name.text = LCASString(app[@"name"]) ?: LCASL(@"App");
-    UILabel *meta = [UILabel new];
-    meta.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
-    meta.textColor = UIColor.secondaryLabelColor;
-    meta.numberOfLines = 1;
-    meta.text = [NSString stringWithFormat:@"%@  ·  %@", LCASString(app[@"developerName"]) ?: LCASString(app[@"bundleIdentifier"]) ?: @"", [NSURL URLWithString:url].host ?: url];
-    UILabel *subtitle = [UILabel new];
-    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
-    subtitle.textColor = UIColor.tertiaryLabelColor;
-    subtitle.numberOfLines = 1;
-    subtitle.text = LCASString(app[@"subtitle"]) ?: @"";
-    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[name, meta, subtitle]];
-    labels.axis = UILayoutConstraintAxisVertical;
-    labels.alignment = UIStackViewAlignmentLeading;
-    labels.spacing = 3;
-    labels.userInteractionEnabled = NO;
-    labels.translatesAutoresizingMaskIntoConstraints = NO;
-
-    [open addSubview:icon];
-    [open addSubview:labels];
-
-    UIButton *get = [UIButton buttonWithType:UIButtonTypeSystem];
-    [get setTitle:LCASL(@"Get") forState:UIControlStateNormal];
-    get.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    [get setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
-    get.backgroundColor = UIColor.tertiarySystemFillColor;
-    get.layer.cornerRadius = 15;
-    get.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
-    get.translatesAutoresizingMaskIntoConstraints = NO;
-    [get addTarget:self action:@selector(installSearchApp:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(get, @selector(installSearchApp:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-
-    [row addSubview:open];
-    [row addSubview:get];
-    [NSLayoutConstraint activateConstraints:@[
-        [open.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:4],
-        [open.trailingAnchor constraintEqualToAnchor:get.leadingAnchor constant:-8],
-        [open.topAnchor constraintEqualToAnchor:row.topAnchor],
-        [open.bottomAnchor constraintEqualToAnchor:row.bottomAnchor],
-        [icon.leadingAnchor constraintEqualToAnchor:open.leadingAnchor constant:10],
-        [icon.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
-        [labels.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
-        [labels.trailingAnchor constraintEqualToAnchor:open.trailingAnchor constant:-10],
-        [labels.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
-        [get.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
-        [get.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [get.widthAnchor constraintGreaterThanOrEqualToConstant:62],
-        [get.heightAnchor constraintEqualToConstant:34],
-        [row.heightAnchor constraintEqualToConstant:92]
-    ]];
-    LCASLoadImage(icon, LCASString(app[@"iconURL"]), url, @"app.fill");
-    return row;
+    __weak typeof(self) weakSelf = self;
+    cell.openHandler = ^(NSDictionary *selectedApp) {
+        LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+        detail.app = selectedApp;
+        detail.sourceURL = url;
+        [weakSelf.navigationController pushViewController:detail animated:YES];
+    };
+    cell.installHandler = ^(NSDictionary *selectedApp) {
+        NSDictionary *latest = LCASLatestVersion(selectedApp);
+        NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), url);
+        if (!downloadURL) {
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+            [weakSelf presentViewController:alert animated:YES completion:nil];
+            return;
+        }
+        Class helper = objc_getClass("LCUITweakHelper");
+        SEL selectTab = NSSelectorFromString(@"selectTab:");
+        if (helper && [helper respondsToSelector:selectTab]) {
+            ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
+        }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
+        });
+    };
+    return cell;
 }
 - (void)openSearchAppRow:(UIControl *)sender {
     [self openAppFromSearch:objc_getAssociatedObject(sender, @selector(openSearchAppRow:))];
@@ -1539,9 +1489,33 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         section.text = LCASL(@"Apps");
         section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
         [self.contentStack addArrangedSubview:section];
-        for (NSDictionary *entry in appMatches) {
-            [self.contentStack addArrangedSubview:[self searchAppRow:entry[@"app"] sourceURL:entry[@"url"]]];
+        UIStackView *appGroup = [UIStackView new];
+        appGroup.axis = UILayoutConstraintAxisVertical;
+        appGroup.spacing = 0;
+        appGroup.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        appGroup.layer.cornerRadius = 18.0;
+        appGroup.layer.cornerCurve = kCACornerCurveContinuous;
+        appGroup.clipsToBounds = YES;
+        for (NSUInteger i = 0; i < appMatches.count; i++) {
+            NSDictionary *entry = appMatches[i];
+            LCASAppRowCell *cell = (LCASAppRowCell *)[self searchAppRow:entry[@"app"] sourceURL:entry[@"url"]];
+            UIRectCorner corners = 0;
+            if (appMatches.count == 1) corners = UIRectCornerAllCorners;
+            else if (i == 0) corners = UIRectCornerTopLeft | UIRectCornerTopRight;
+            else if (i == appMatches.count - 1) corners = UIRectCornerBottomLeft | UIRectCornerBottomRight;
+            cell.contentView.layer.cornerRadius = corners ? 18.0 : 0.0;
+            if (@available(iOS 11.0, *)) {
+                CACornerMask mask = 0;
+                if (corners & UIRectCornerTopLeft) mask |= kCALayerMinXMinYCorner;
+                if (corners & UIRectCornerTopRight) mask |= kCALayerMaxXMinYCorner;
+                if (corners & UIRectCornerBottomLeft) mask |= kCALayerMinXMaxYCorner;
+                if (corners & UIRectCornerBottomRight) mask |= kCALayerMaxXMaxYCorner;
+                cell.contentView.layer.maskedCorners = mask;
+            }
+            cell.separatorView.hidden = (i == appMatches.count - 1);
+            [appGroup addArrangedSubview:cell];
         }
+        [self.contentStack addArrangedSubview:appGroup];
     }
 
     if (query.length && sourceMatches.count == 0 && appMatches.count == 0) {
