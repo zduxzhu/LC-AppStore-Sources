@@ -1531,7 +1531,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             if (i == sourceMatches.count - 1) divider.hidden = YES;
             [sourceGroup addArrangedSubview:row];
         }
-        [self.contentStack addArrangedSubview:sourceGroup]
+        [self.contentStack addArrangedSubview:sourceGroup];
     }
 
     if (appMatches.count) {
