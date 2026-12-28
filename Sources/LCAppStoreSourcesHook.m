@@ -160,6 +160,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [task resume];
 }
 
+@interface LCASAppDetailButton : UIButton
+@property (nonatomic, assign) CGPoint trackingOrigin;
+@property (nonatomic, assign) BOOL cancelledByMovement;
+@end
 @interface LCASAppDetailViewController : UIViewController
 @property (nonatomic, copy) NSDictionary *app;
 @property (nonatomic, copy) NSString *sourceURL;
