@@ -167,35 +167,66 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         return;
     }
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReturnCacheDataElseLoad timeoutInterval:20.0];
-    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        if (error || ![response isKindOfClass:NSHTTPURLResponse.class]) return;
-        NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
-        NSString *mime = http.MIMEType.lowercaseString;
-        if (http.statusCode < 200 || http.statusCode >= 300 ||
-            ![mime hasPrefix:@"image/"] || data.length == 0 || data.length > 12 * 1024 * 1024) return;
-        CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
-        if (!source) return;
-        NSDictionary *options = @{
-            (NSString *)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
-            (NSString *)kCGImageSourceThumbnailMaxPixelSize: @1200,
-            (NSString *)kCGImageSourceCreateThumbnailWithTransform: @YES
-        };
-        CGImageRef thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
-        CFRelease(source);
-        if (!thumbnail) return;
-        UIImage *image = [UIImage imageWithCGImage:thumbnail];
-        CGImageRelease(thumbnail);
-        if (!image) return;
-        [LCASImageCache() setObject:image forKey:key];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            NSString *currentKey = objc_getAssociatedObject(view, &LCASImageURLAssociationKey);
-            if ([currentKey isEqualToString:key]) {
-                view.image = image;
-                view.contentMode = UIViewContentModeScaleAspectFill;
+    NSURLSessionDownloadTask *task = [[NSURLSession sharedSession] downloadTaskWithRequest:request
+        completionHandler:^(NSURL *location, NSURLResponse *response, NSError *error) {
+        NSDictionary *json = nil;
+        NSData *data = nil;
+        NSString *failure = error.localizedDescription;
+        BOOL validHTTPResponse = [response isKindOfClass:NSHTTPURLResponse.class];
+        NSInteger status = validHTTPResponse ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (!error && !validHTTPResponse) failure = @"Unexpected response type";
+        if (!error && validHTTPResponse && (status < 200 || status >= 300))
+            failure = [NSString stringWithFormat:@"HTTP %ld", (long)status];
+
+        if (!error && validHTTPResponse && status >= 200 && status < 300 && location) {
+            NSError *attributesError = nil;
+            NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:location.path error:&attributesError];
+            unsigned long long fileSize = [attributes[NSFileSize] unsignedLongLongValue];
+            long long expectedSize = response.expectedContentLength;
+            if (expectedSize > 20 * 1024 * 1024 || fileSize > 20ULL * 1024ULL * 1024ULL) {
+                failure = @"Source JSON exceeds 20 MB";
+            } else if (attributesError || fileSize == 0) {
+                failure = attributesError.localizedDescription ?: @"Empty source response";
+            } else {
+                NSError *readError = nil;
+                data = [NSData dataWithContentsOfURL:location options:NSDataReadingMappedIfSafe error:&readError];
+                if (!data) failure = readError.localizedDescription ?: @"Unable to read source response";
+                else {
+                    @try {
+                        NSError *parseError = nil;
+                        id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+                        if ([object isKindOfClass:NSDictionary.class] &&
+                            [object[@"name"] isKindOfClass:NSString.class] &&
+                            [object[@"name"] length] > 0) {
+                            json = object;
+                        } else {
+                            failure = parseError.localizedDescription ?: @"Invalid source JSON";
+                        }
+                    } @catch (NSException *exception) {
+                        failure = exception.reason ?: @"Source JSON parsing exception";
+                    }
+                }
             }
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self) return;
+            [self.loadingURLs removeObject:url];
+            // A request may finish after the user removes its source. Never resurrect it.
+            if ([self.sourceURLs containsObject:url] && json) {
+                self.sourceData[url] = json;
+                NSString *cachePath = [self cachePathForURL:url];
+                if (cachePath) [data writeToFile:cachePath options:NSDataWritingAtomic error:nil];
+            }
+            [self renderSources];
+            if (failure && !self.sourceData[url] && [self.sourceURLs containsObject:url]) {
+                NSLog(@"[LC-AppStore-Sources] source load failed %@: %@", url, failure);
+            }
+            if (self.loadingURLs.count == 0) [self.refreshControl endRefreshing];
         });
     }];
-    [task resume];
+
 }
 
 @interface LCASAppDetailButton : UIButton
@@ -946,8 +977,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSData *data = [NSData dataWithContentsOfFile:path];
     if (!data.length || data.length > 20 * 1024 * 1024) return nil;
     if (!data) return nil;
-    id object = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:nil];
-    return [object isKindOfClass:NSDictionary.class] ? object : nil;
+    @try {
+        id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+        return [object isKindOfClass:NSDictionary.class] ? object : nil;
+    } @catch (NSException *exception) {
+        NSLog(@"[LC-AppStore-Sources] cached source JSON exception: %@", exception.reason);
+        return nil;
+    }
 }
 
 - (void)loadSource:(NSString *)url forceRefresh:(BOOL)force {
