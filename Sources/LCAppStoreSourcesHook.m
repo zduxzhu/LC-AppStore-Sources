@@ -328,11 +328,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 @end
 
-@interface LCASAppDetailButton : UIButton
-@property (nonatomic, assign) CGPoint trackingOrigin;
-@property (nonatomic, assign) BOOL cancelledByMovement;
-@end
-
 @implementation LCASAppDetailButton
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = touches.anyObject;
