@@ -368,16 +368,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     labels.axis = UILayoutConstraintAxisVertical;
     labels.alignment = UIStackViewAlignmentLeading;
     labels.spacing = 3;
+    // Text labels must not intercept touches intended for the full-width detail button.
+    labels.userInteractionEnabled = NO;
     labels.translatesAutoresizingMaskIntoConstraints = NO;
 
     self.openButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.openButton.translatesAutoresizingMaskIntoConstraints = NO;
     self.openButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    self.openButton.exclusiveTouch = YES;
     [self.openButton addTarget:self action:@selector(openTapped) forControlEvents:UIControlEventTouchUpInside];
 
     UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
     chevron.translatesAutoresizingMaskIntoConstraints = NO;
     chevron.tintColor = UIColor.tertiaryLabelColor;
+    chevron.userInteractionEnabled = NO;
     [chevron.widthAnchor constraintEqualToConstant:9].active = YES;
     [chevron.heightAnchor constraintEqualToConstant:14].active = YES;
     [self.openButton addSubview:self.appIcon];
@@ -505,6 +509,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    // Lock the scroll view to its dominant axis: this page is vertically scrollable only.
+    self.tableView.directionalLockEnabled = YES;
+    self.tableView.alwaysBounceHorizontal = NO;
+    self.tableView.showsHorizontalScrollIndicator = NO;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 18, 24, 18);
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
@@ -615,6 +623,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [self updateHeaderSize];
 }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.filteredApps.count; }
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.row < 0 || indexPath.row >= self.filteredApps.count) return;
+    NSDictionary *selectedApp = self.filteredApps[indexPath.row];
+    LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+    detail.app = selectedApp;
+    detail.sourceURL = self.sourceURL;
+    [self.navigationController pushViewController:detail animated:YES];
+}
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
     NSDictionary *app = self.filteredApps[indexPath.row];
@@ -885,7 +901,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     ]];
     UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
     pan.delegate = self;
-    pan.cancelsTouchesInView = NO;
+    // Once a horizontal swipe is recognized, cancel the card's pending tap.
+    // A normal tap never recognizes this pan and still opens the source.
+    pan.cancelsTouchesInView = YES;
     [card addGestureRecognizer:pan];
     objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return container;
