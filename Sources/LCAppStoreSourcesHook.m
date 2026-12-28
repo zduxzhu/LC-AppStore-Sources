@@ -1417,11 +1417,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // Show the compact title only after the in-content heading has moved
     // above the navigation bar boundary. Hide it again when scrolling up.
     CGRect headingRect = [self.yourSourcesHeadingLabel convertRect:self.yourSourcesHeadingLabel.bounds toView:self.view];
-    // Do not show a compact navigation title while any part of the large
-    // in-content heading is still visible. The heading must fully leave the
-    // visible view before the compact title is allowed to appear.
-    BOOL headingHasFullyScrolledAway = CGRectGetMaxY(headingRect) <= 0.0;
-    NSString *desiredTitle = headingHasFullyScrolledAway ? LCASL(@"YourSources") : @"";
+    // Handoff at the navigation bar title line. Once the in-content heading
+    // reaches that vertical position, hide it and show the compact title.
+    // Reverse the handoff when the user scrolls back toward the top.
+    UINavigationBar *navigationBar = self.navigationController.navigationBar;
+    CGFloat titleLineY = CGRectGetMidY([navigationBar convertRect:navigationBar.bounds toView:self.view]);
+    BOOL headingReachedTitleLine = CGRectGetMidY(headingRect) <= titleLineY;
+    self.yourSourcesHeadingLabel.alpha = headingReachedTitleLine ? 0.0 : 1.0;
+    NSString *desiredTitle = headingReachedTitleLine ? LCASL(@"YourSources") : @"";
     if (![self.navigationItem.title isEqualToString:desiredTitle]) {
         self.navigationItem.title = desiredTitle;
     }
