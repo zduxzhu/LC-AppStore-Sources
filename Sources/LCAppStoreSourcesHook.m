@@ -118,8 +118,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source"},
-            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -869,20 +869,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @implementation LCASRecommendedSourcesViewController
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = [LCASLanguageCode() isEqualToString:@"zh"] ? @"推荐源" : @"Recommended";
+    self.title = LCASL(@"Recommended");
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.filterText = @"";
     self.checkingURLs = [NSMutableSet set];
     self.addedURLs = [NSMutableSet setWithArray:[[NSUserDefaults standardUserDefaults] arrayForKey:LCASDefaultsKey] ?: @[]];
     self.recommendations = @[
-        @{@"name":@"AppTesters IPA Repo", @"subtitle":@"综合应用与实用工具", @"url":@"https://repository.apptesters.org", @"symbol":@"app.fill"},
-        @{@"name":@"OwO Source", @"subtitle":@"应用与插件合集", @"url":@"https://repo.owo.network/", @"symbol":@"cat.fill"},
-        @{@"name":@"driftywinds' AltStore Repo", @"subtitle":@"修改版应用与工具", @"url":@"https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/apps.json", @"symbol":@"wind"},
-        @{@"name":@"TTJB IPA Repo", @"subtitle":@"综合应用库", @"url":@"https://ipa.thuthuatjb.com/repo", @"symbol":@"shippingbox.fill"}
+        @{@"name":@"AppTesters IPA Repo", @"subtitleKey":@"AppTestersSubtitle", @"url":@"https://repository.apptesters.org", @"symbol":@"app.fill"},
+        @{@"name":@"OwO Source", @"subtitleKey":@"OwOSubtitle", @"url":@"https://repo.owo.network/", @"symbol":@"cat.fill"},
+        @{@"name":@"driftywinds' AltStore Repo", @"subtitleKey":@"DriftySubtitle", @"url":@"https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/master/AltStore/apps.json", @"symbol":@"wind"},
+        @{@"name":@"TTJB IPA Repo", @"subtitleKey":@"TTJBSubtitle", @"url":@"https://ipa.thuthuatjb.com/repo", @"symbol":@"shippingbox.fill"}
     ];
     self.searchBar = [UISearchBar new];
     self.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.searchBar.placeholder = @"搜索源名称或链接";
+    self.searchBar.placeholder = LCASL(@"SearchSources");
     self.searchBar.delegate = self;
     [self.view addSubview:self.searchBar];
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
@@ -905,7 +905,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 1, 58)];
     UILabel *hint = [UILabel new];
     hint.translatesAutoresizingMaskIntoConstraints = NO;
-    hint.text = @"精选第三方源 · 添加前自动检查链接和 JSON 格式";
+    hint.text = LCASL(@"RecommendedHint");
     hint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     hint.textColor = UIColor.secondaryLabelColor;
     hint.numberOfLines = 2;
@@ -922,7 +922,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSString *q = self.filterText.lowercaseString ?: @"";
     if (!q.length) return self.recommendations;
     NSPredicate *p = [NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings) {
-        return [item[@"name"].lowercaseString containsString:q] || [item[@"url"].lowercaseString containsString:q] || [item[@"subtitle"].lowercaseString containsString:q];
+        NSString *name = LCASString(item[@"name"]).lowercaseString ?: @"";
+        NSString *url = LCASString(item[@"url"]).lowercaseString ?: @"";
+        NSString *subtitle = LCASL(LCASString(item[@"subtitleKey"]) ?: @"").lowercaseString;
+        return [name containsString:q] || [url containsString:q] || [subtitle containsString:q];
     }];
     return [self.recommendations filteredArrayUsingPredicate:p];
 }
@@ -935,7 +938,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     cell.imageView.tintColor = UIColor.systemBlueColor;
     cell.textLabel.text = item[@"name"];
     cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@\n%@", item[@"subtitle"], item[@"url"]];
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@\n%@", LCASL(item[@"subtitleKey"]), item[@"url"]];
     cell.detailTextLabel.numberOfLines = 2;
     cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
@@ -947,7 +950,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSString *url = item[@"url"];
     BOOL checking = [self.checkingURLs containsObject:url];
     BOOL added = [self.addedURLs containsObject:url];
-    [button setTitle:checking ? @"检查中…" : (added ? @"已添加" : @"添加") forState:UIControlStateNormal];
+    [button setTitle:checking ? LCASL(@"Checking") : (added ? LCASL(@"Added") : LCASL(@"AddRecommended")) forState:UIControlStateNormal];
     button.enabled = !checking && !added;
     [button addTarget:self action:@selector(addRecommendedSource:) forControlEvents:UIControlEventTouchUpInside];
     cell.accessoryView = button;
@@ -964,7 +967,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSString *source = item[@"url"];
     if (![source isKindOfClass:NSString.class] || !source.length || [self.checkingURLs containsObject:source] || [self.addedURLs containsObject:source]) return;
     NSURL *url = LCASResolveURL(source, nil);
-    if (!url) { [self showResult:@"源地址格式无效，未添加。"]; return; }
+    if (!url) { [self showResult:LCASL(@"InvalidSourceURL")]; return; }
     [self.checkingURLs addObject:source];
     [self.tableView reloadData];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
@@ -972,14 +975,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSString *failure = nil;
         NSDictionary *json = nil;
-        if (error) failure = error.localizedDescription ?: @"网络请求失败";
-        else if (![response isKindOfClass:NSHTTPURLResponse.class]) failure = @"服务器响应无效";
+        if (error) failure = error.localizedDescription ?: LCASL(@"NetworkFailure");
+        else if (![response isKindOfClass:NSHTTPURLResponse.class]) failure = LCASL(@"InvalidResponse");
         else if (((NSHTTPURLResponse *)response).statusCode < 200 || ((NSHTTPURLResponse *)response).statusCode >= 300) failure = [NSString stringWithFormat:@"HTTP %ld", (long)((NSHTTPURLResponse *)response).statusCode];
-        else if (data.length == 0 || data.length > 20 * 1024 * 1024) failure = @"源文件为空或超过 20 MB";
+        else if (data.length == 0 || data.length > 20 * 1024 * 1024) failure = LCASL(@"EmptyOrLargeSource");
         else {
             NSError *parseError = nil;
             id parsed = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
-            if (![parsed isKindOfClass:NSDictionary.class] || ![parsed[@"name"] isKindOfClass:NSString.class] || ![parsed[@"name"] length] || ![parsed[@"apps"] isKindOfClass:NSArray.class]) failure = parseError.localizedDescription ?: @"JSON 不符合 AltStore 源格式";
+            if (![parsed isKindOfClass:NSDictionary.class] || ![parsed[@"name"] isKindOfClass:NSString.class] || ![parsed[@"name"] length] || ![parsed[@"apps"] isKindOfClass:NSArray.class]) failure = parseError.localizedDescription ?: LCASL(@"InvalidSourceJSON");
             else json = parsed;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -989,9 +992,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
                 if (![stored containsObject:url.absoluteString]) [stored addObject:url.absoluteString];
                 [[NSUserDefaults standardUserDefaults] setObject:stored forKey:LCASDefaultsKey];
                 [self.addedURLs addObject:source];
-                [self showResult:@"源验证成功，已添加到「我的源」。"];
+                [self showResult:LCASL(@"SourceAdded")];
             } else {
-                [self showResult:[NSString stringWithFormat:@"验证失败，未添加。\n%@", failure ?: @"未知错误"]];
+                [self showResult:[NSString stringWithFormat:@"%@\n%@", LCASL(@"ValidationFailed"), failure ?: LCASL(@"UnknownError")]];
             }
             [self.tableView reloadData];
         });
@@ -999,8 +1002,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [task resume];
 }
 - (void)showResult:(NSString *)message {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"源链接检查" message:message preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"SourceCheckTitle") message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
 }
 @end
