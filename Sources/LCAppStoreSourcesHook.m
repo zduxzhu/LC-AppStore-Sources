@@ -877,74 +877,114 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSArray *stored = [[NSUserDefaults standardUserDefaults] arrayForKey:LCASDefaultsKey];
     if ([stored isKindOfClass:NSArray.class]) {
         for (id value in stored) {
-            if ([value isKindOfClass:NSString.class] && [value length] > 0 && ![self.sourceURLs containsObject:value]) {
-                [self.sourceURLs addObject:value];
-            }
+            if (![value isKindOfClass:NSString.class]) continue;
+            NSString *candidate = [(NSString *)value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            NSURL *validatedURL = LCASResolveURL(candidate, nil);
+            NSString *normalized = validatedURL.absoluteString;
+            if (normalized.length && ![self.sourceURLs containsObject:normalized]) [self.sourceURLs addObject:normalized];
         }
     }
     for (NSString *url in self.sourceURLs) {
         NSDictionary *cached = [self cachedSourceForURL:url];
-        if (cached) self.sourceData[url] = cached;
+        if ([cached isKindOfClass:NSDictionary.class]) self.sourceData[url] = cached;
     }
+    // Persist only validated URLs so malformed legacy entries are not retried at every launch.
+    [self persistSources];
 }
 
 - (void)persistSources {
-    [[NSUserDefaults standardUserDefaults] setObject:self.sourceURLs forKey:LCASDefaultsKey];
+    if (![self.sourceURLs isKindOfClass:NSMutableArray.class]) return;
+    [[NSUserDefaults standardUserDefaults] setObject:[self.sourceURLs copy] forKey:LCASDefaultsKey];
 }
 
 - (NSString *)cachePathForURL:(NSString *)url {
+    if (![url isKindOfClass:NSString.class] || url.length == 0) return nil;
     NSData *input = [url dataUsingEncoding:NSUTF8StringEncoding];
+    if (!input.length || input.length > UINT32_MAX) return nil;
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(input.bytes, (CC_LONG)input.length, digest);
     NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
     for (NSUInteger i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [hex appendFormat:@"%02x", digest[i]];
     NSURL *caches = [[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+    if (!caches) return nil;
     NSURL *directory = [caches URLByAppendingPathComponent:LCASCacheDirectory isDirectory:YES];
-    [[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:nil];
+    NSError *directoryError = nil;
+    if (![[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:&directoryError] && directoryError) {
+        NSLog(@"[LC-AppStore-Sources] cache directory creation failed: %@", directoryError.localizedDescription);
+        return nil;
+    }
     return [[directory URLByAppendingPathComponent:[hex stringByAppendingString:@".json"]] path];
 }
 
 - (NSDictionary *)cachedSourceForURL:(NSString *)url {
-    NSData *data = [NSData dataWithContentsOfFile:[self cachePathForURL:url]];
+    NSString *path = [self cachePathForURL:url];
+    if (!path) return nil;
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data.length || data.length > 20 * 1024 * 1024) return nil;
     if (!data) return nil;
     id object = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:nil];
     return [object isKindOfClass:NSDictionary.class] ? object : nil;
 }
 
 - (void)loadSource:(NSString *)url forceRefresh:(BOOL)force {
+    if (![url isKindOfClass:NSString.class] || url.length == 0 ||
+        ![self.loadingURLs isKindOfClass:NSMutableSet.class] ||
+        ![self.sourceURLs containsObject:url]) return;
     if ([self.loadingURLs containsObject:url]) return;
-    if (!force && self.sourceData[url]) {
-        [self renderSources];
-        // Cached data is shown immediately; refresh it in the background.
+    if (!force && self.sourceData[url]) [self renderSources];
+
+    NSURL *sourceURL = LCASResolveURL(url, nil);
+    if (!sourceURL) {
+        NSLog(@"[LC-AppStore-Sources] refusing invalid source URL");
+        return;
     }
-    NSURL *sourceURL = [NSURL URLWithString:url];
-    if (!sourceURL || !sourceURL.scheme.length) return;
     [self.loadingURLs addObject:url];
     [self renderSources];
 
-    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:sourceURL completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:sourceURL
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:25.0];
+    request.HTTPMethod = @"GET";
+    __weak typeof(self) weakSelf = self;
+    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSDictionary *json = nil;
         NSString *failure = error.localizedDescription;
-        if (!error && [response isKindOfClass:NSHTTPURLResponse.class]) {
+        BOOL validHTTPResponse = [response isKindOfClass:NSHTTPURLResponse.class];
+        if (!error && validHTTPResponse) {
             NSInteger status = ((NSHTTPURLResponse *)response).statusCode;
             if (status < 200 || status >= 300) failure = [NSString stringWithFormat:@"HTTP %ld", (long)status];
+        } else if (!error) {
+            failure = @"Unexpected response type";
         }
-        if (!error && data) {
-            id object = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&error];
-            if ([object isKindOfClass:NSDictionary.class] && [object[@"name"] isKindOfClass:NSString.class]) {
+        if (!error && validHTTPResponse && ((NSHTTPURLResponse *)response).statusCode >= 200 &&
+            ((NSHTTPURLResponse *)response).statusCode < 300 && data.length > 0 &&
+            data.length <= 20 * 1024 * 1024 &&
+            (response.expectedContentLength <= 0 || response.expectedContentLength <= 20 * 1024 * 1024)) {
+            NSError *parseError = nil;
+            id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
+            if ([object isKindOfClass:NSDictionary.class] &&
+                [object[@"name"] isKindOfClass:NSString.class] &&
+                [object[@"name"] length] > 0) {
                 json = object;
-                [data writeToFile:[self cachePathForURL:url] options:NSDataWritingAtomic error:nil];
-            } else if (!error) {
-                failure = @"Invalid source JSON";
             } else {
-                failure = error.localizedDescription;
+                failure = parseError.localizedDescription ?: @"Invalid source JSON";
             }
+        } else if (!error && !failure) {
+            failure = data.length > 20 * 1024 * 1024 ? @"Source JSON exceeds 20 MB" : @"Empty source response";
         }
+
         dispatch_async(dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self) return;
             [self.loadingURLs removeObject:url];
-            if (json) self.sourceData[url] = json;
+            // A request may finish after the user removes its source. Never resurrect it.
+            if ([self.sourceURLs containsObject:url] && json) {
+                self.sourceData[url] = json;
+                NSString *cachePath = [self cachePathForURL:url];
+                if (cachePath) [data writeToFile:cachePath options:NSDataWritingAtomic error:nil];
+            }
             [self renderSources];
-            if (failure && !self.sourceData[url]) {
+            if (failure && !self.sourceData[url] && [self.sourceURLs containsObject:url]) {
                 NSLog(@"[LC-AppStore-Sources] source load failed %@: %@", url, failure);
             }
             if (self.loadingURLs.count == 0) [self.refreshControl endRefreshing];
