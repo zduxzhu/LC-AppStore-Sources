@@ -17,7 +17,6 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UILabel *metaLabel;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, strong) UIImageView *chevronView;
 @property (nonatomic, copy) NSString *sourceURL;
 @end
 
@@ -58,18 +57,13 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         _spinner.translatesAutoresizingMaskIntoConstraints = NO;
         _spinner.hidesWhenStopped = YES;
 
-        _chevronView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-        _chevronView.translatesAutoresizingMaskIntoConstraints = NO;
-        _chevronView.tintColor = [UIColor tertiaryLabelColor];
-        _chevronView.contentMode = UIViewContentModeScaleAspectFit;
-
         UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[_nameLabel, _subtitleLabel, _metaLabel]];
         labels.axis = UILayoutConstraintAxisVertical;
         labels.spacing = 4;
         labels.translatesAutoresizingMaskIntoConstraints = NO;
         [labels setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
 
-        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[_iconView, labels, _spinner, _chevronView]];
+        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[_iconView, labels, _spinner]];
         row.axis = UILayoutConstraintAxisHorizontal;
         row.alignment = UIStackViewAlignmentCenter;
         row.spacing = 12;
@@ -81,8 +75,6 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         [NSLayoutConstraint activateConstraints:@[
             [_iconView.widthAnchor constraintEqualToConstant:56],
             [_iconView.heightAnchor constraintEqualToConstant:56],
-            [_chevronView.widthAnchor constraintEqualToConstant:10],
-            [_chevronView.heightAnchor constraintEqualToConstant:16],
             [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:14],
             [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-14],
             [row.topAnchor constraintEqualToAnchor:self.topAnchor constant:14],
@@ -318,6 +310,32 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 @end
 
+@interface LCASAppDetailButton : UIButton
+@property (nonatomic, assign) CGPoint trackingOrigin;
+@property (nonatomic, assign) BOOL cancelledByMovement;
+@end
+
+@implementation LCASAppDetailButton
+- (BOOL)beginTracking:(UITouch *)touch withEvent:(UIEvent *)event {
+    self.trackingOrigin = [touch locationInView:self];
+    self.cancelledByMovement = NO;
+    return [super beginTracking:touch withEvent:event];
+}
+- (BOOL)continueTracking:(UITouch *)touch withEvent:(UIEvent *)event {
+    CGPoint point = [touch locationInView:self];
+    if (hypot(point.x - self.trackingOrigin.x, point.y - self.trackingOrigin.y) > 12.0) {
+        self.cancelledByMovement = YES;
+        [self cancelTrackingWithEvent:event];
+        return NO;
+    }
+    return [super continueTracking:touch withEvent:event];
+}
+- (void)endTracking:(UITouch *)touch withEvent:(UIEvent *)event {
+    if (self.cancelledByMovement) return;
+    [super endTracking:touch withEvent:event];
+}
+@end
+
 @interface LCASAppRowCell : UITableViewCell
 @property (nonatomic, strong) UIImageView *appIcon;
 @property (nonatomic, strong) UILabel *nameLabel;
@@ -374,7 +392,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     labels.userInteractionEnabled = NO;
     labels.translatesAutoresizingMaskIntoConstraints = NO;
 
-    self.openButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.openButton = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
     self.openButton.translatesAutoresizingMaskIntoConstraints = NO;
     self.openButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
     self.openButton.exclusiveTouch = YES;
@@ -910,7 +928,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     card.layer.cornerRadius = 18.0;
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.clipsToBounds = YES;
-    if ([self.openSwipeSourceURL isEqualToString:url]) card.transform = CGAffineTransformMakeTranslation(-136, 0);
+    if ([self.openSwipeSourceURL isEqualToString:url]) {
+        card.transform = CGAffineTransformMakeTranslation(-136, 0);
+        if (@available(iOS 11.0, *)) card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner;
+    } else if (@available(iOS 11.0, *)) {
+        card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+    }
     [container addSubview:update];
     [container addSubview:remove];
     [container addSubview:card];
@@ -974,6 +997,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     CGFloat proposedOffset = MIN(0, MAX(-136, startOffset + translation));
     if (pan.state == UIGestureRecognizerStateChanged) {
         card.transform = CGAffineTransformMakeTranslation(proposedOffset, 0);
+        if (@available(iOS 11.0, *)) {
+            card.layer.maskedCorners = proposedOffset < -1.0
+                ? (kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner)
+                : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
+        }
     } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
         // Base the snap decision on the card's original position plus this
         // gesture. A left swipe on an already-open card must keep it open;
@@ -981,6 +1009,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         CGFloat projectedOffset = proposedOffset + [pan velocityInView:container].x * 0.12;
         CGFloat offset = projectedOffset < -68.0 ? -136.0 : 0.0;
         self.openSwipeSourceURL = offset ? ((LCASSourceCard *)card).sourceURL : nil;
+        if (@available(iOS 11.0, *)) {
+            card.layer.maskedCorners = offset
+                ? (kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner)
+                : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
+        }
         if (!offset) self.activeSwipeCard = nil;
         [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
             card.transform = CGAffineTransformMakeTranslation(offset, 0);
@@ -1006,6 +1039,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     if (card.transform.tx < -1.0) {
         self.openSwipeSourceURL = nil;
         if (self.activeSwipeCard == card) self.activeSwipeCard = nil;
+        if (@available(iOS 11.0, *)) card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
         [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformIdentity; } completion:nil];
         return;
     }
