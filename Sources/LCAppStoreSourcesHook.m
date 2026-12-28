@@ -344,23 +344,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @end
 
 @implementation LCASAppDetailButton
-- (BOOL)beginTracking:(UITouch *)touch withEvent:(UIEvent *)event {
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = touches.anyObject;
     self.trackingOrigin = [touch locationInView:self];
     self.cancelledByMovement = NO;
-    return [super beginTracking:touch withEvent:event];
+    [super touchesBegan:touches withEvent:event];
 }
-- (BOOL)continueTracking:(UITouch *)touch withEvent:(UIEvent *)event {
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = touches.anyObject;
     CGPoint point = [touch locationInView:self];
     if (hypot(point.x - self.trackingOrigin.x, point.y - self.trackingOrigin.y) > 12.0) {
         self.cancelledByMovement = YES;
         [self cancelTrackingWithEvent:event];
-        return NO;
     }
-    return [super continueTracking:touch withEvent:event];
-}
-- (void)endTracking:(UITouch *)touch withEvent:(UIEvent *)event {
-    if (self.cancelledByMovement) return;
-    [super endTracking:touch withEvent:event];
+    [super touchesMoved:touches withEvent:event];
 }
 @end
 
