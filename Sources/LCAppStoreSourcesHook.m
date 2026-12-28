@@ -336,6 +336,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
     if (!self) return nil;
     self.selectionStyle = UITableViewCellSelectionStyleNone;
+    self.backgroundColor = UIColor.clearColor;
     self.contentView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     self.contentView.layer.cornerRadius = 18;
     self.contentView.layer.cornerCurve = kCACornerCurveContinuous;
@@ -415,8 +416,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     actions.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:actions];
     [NSLayoutConstraint activateConstraints:@[
-        [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [actions.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:4],
+        [actions.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-4],
         [actions.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
         [actions.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
         [self.openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
@@ -492,6 +493,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
     self.searchController.searchBar.placeholder = LCASL(@"Search");
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.backgroundImage = [UIImage new];
+    self.searchController.searchBar.backgroundColor = UIColor.clearColor;
+    self.searchController.searchBar.searchTextField.backgroundColor = UIColor.clearColor;
+    self.searchController.searchBar.searchTextField.borderStyle = UITextBorderStyleNone;
     self.navigationItem.searchController = self.searchController;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     self.definesPresentationContext = YES;
@@ -924,7 +930,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     pan.delegate = self;
     // Once a horizontal swipe is recognized, cancel the card's pending tap.
     // A normal tap never recognizes this pan and still opens the source.
-    pan.cancelsTouchesInView = YES;
+    pan.cancelsTouchesInView = NO;
     [card addGestureRecognizer:pan];
     objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return container;
@@ -955,6 +961,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             [UIView animateWithDuration:0.18 animations:^{ self.activeSwipeCard.transform = CGAffineTransformIdentity; }];
         }
         self.activeSwipeCard = (LCASSourceCard *)card;
+        if (card.transform.tx < -1.0) self.openSwipeSourceURL = ((LCASSourceCard *)card).sourceURL;
     }
     CGFloat x = [pan translationInView:container].x;
     if (pan.state == UIGestureRecognizerStateChanged) card.transform = CGAffineTransformMakeTranslation(MIN(0, MAX(-136, x)), 0);
@@ -977,6 +984,16 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
     [self presentViewController:confirm animated:YES completion:nil];
+}
+
+- (void)sourceCardTapped:(LCASSourceCard *)card {
+    if (card.transform.tx < -1.0) {
+        self.openSwipeSourceURL = nil;
+        if (self.activeSwipeCard == card) self.activeSwipeCard = nil;
+        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformIdentity; } completion:nil];
+        return;
+    }
+    [self openSource:card];
 }
 
 - (void)openSource:(LCASSourceCard *)card {
@@ -1242,7 +1259,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             card.sourceURL = url;
             card.accessibilityTraits = UIAccessibilityTraitButton;
             card.accessibilityLabel = [NSString stringWithFormat:@"%@, %lu apps", entry[@"name"], (unsigned long)apps.count];
-            [card addTarget:self action:@selector(openSource:) forControlEvents:UIControlEventTouchUpInside];
+            [card addTarget:self action:@selector(sourceCardTapped:) forControlEvents:UIControlEventTouchUpInside];
             card.nameLabel.text = entry[@"name"];
             card.subtitleLabel.text = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
             card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
