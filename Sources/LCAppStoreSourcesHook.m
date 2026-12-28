@@ -53,6 +53,10 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
         _metaLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
         _metaLabel.textColor = UIColor.tertiaryLabelColor;
         _metaLabel.numberOfLines = 1;
+        [_metaLabel setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
+        [_metaLabel setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
+        [_nameLabel setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
+        [_subtitleLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
 
         _spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
         _spinner.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1076,7 +1080,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [container addSubview:remove];
     [container addSubview:card];
     [NSLayoutConstraint activateConstraints:@[
-        [container.heightAnchor constraintEqualToConstant:84],
+        // Three text rows (name, up to two subtitle lines, app count) need
+        // enough vertical room; 84pt clipped the count for two-line subtitles.
+        [container.heightAnchor constraintGreaterThanOrEqualToConstant:108],
         [update.trailingAnchor constraintEqualToAnchor:remove.leadingAnchor],
         [update.topAnchor constraintEqualToAnchor:container.topAnchor],
         [update.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
