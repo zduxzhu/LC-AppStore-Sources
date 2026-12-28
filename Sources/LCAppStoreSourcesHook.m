@@ -19,9 +19,27 @@ static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
 @property (nonatomic, strong) UILabel *metaLabel;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 @property (nonatomic, copy) NSString *sourceURL;
+@property (nonatomic, assign) BOOL suppressNextTap;
+@property (nonatomic, assign) CGPoint touchStartPoint;
 @end
 
 @implementation LCASSourceCard
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.suppressNextTap = NO;
+    UITouch *touch = touches.anyObject;
+    self.touchStartPoint = touch ? [touch locationInView:self] : CGPointZero;
+    [super touchesBegan:touches withEvent:event];
+}
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    UITouch *touch = touches.anyObject;
+    if (touch) {
+        CGPoint point = [touch locationInView:self];
+        if (hypot(point.x - self.touchStartPoint.x, point.y - self.touchStartPoint.y) > 10.0) {
+            self.suppressNextTap = YES;
+        }
+    }
+    [super touchesMoved:touches withEvent:event];
+}
 - (instancetype)init {
     if ((self = [super initWithFrame:CGRectZero])) {
         self.backgroundColor = [UIColor secondarySystemGroupedBackgroundColor];
@@ -1135,6 +1153,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     CGFloat vertical = fabs(velocity.y);
     if (horizontal <= vertical * 1.25) return NO;
 
+    // Explicitly invalidate the UIControl tap as soon as a horizontal drag
+    // wins. UIGestureRecognizer cancellation alone is not sufficient on all
+    // UIKit touch-arbitration paths (notably a right swipe on a closed card).
+    if ([pan.view isKindOfClass:LCASSourceCard.class]) {
+        ((LCASSourceCard *)pan.view).suppressNextTap = YES;
+    }
+
     // Recognize horizontal pans in BOTH directions. A rightward swipe on a
     // closed card must still be consumed by this recognizer; otherwise UIKit
     // can interpret the end of that swipe as the card button's tap and push
@@ -1202,6 +1227,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 
 - (void)sourceCardTapped:(LCASSourceCard *)card {
+    if (![card isKindOfClass:LCASSourceCard.class]) return;
+    if (card.suppressNextTap) {
+        card.suppressNextTap = NO;
+        return;
+    }
     if (card.transform.tx < -1.0) {
         self.openSwipeSourceURL = nil;
         if (self.activeSwipeCard == card) self.activeSwipeCard = nil;
@@ -1398,10 +1428,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     for (NSString *url in self.sourceURLs) {
         NSDictionary *data = self.sourceData[url] ?: @{};
         NSString *name = LCASString(data[@"name"]) ?: ([NSURL URLWithString:url].host ?: url);
+        NSString *sourceSubtitle = LCASString(data[@"subtitle"]) ?: @"";
+        NSString *sourceDescription = LCASString(data[@"description"]) ?: @"";
         BOOL sourceMatch = !query.length || [name.lowercaseString containsString:query] ||
             [url.lowercaseString containsString:query] ||
-            [LCASString(data[@"subtitle"]).lowercaseString containsString:query] ||
-            [LCASString(data[@"description"]).lowercaseString containsString:query];
+            [sourceSubtitle.lowercaseString containsString:query] ||
+            [sourceDescription.lowercaseString containsString:query];
         if (sourceMatch) [sourceMatches addObject:@{@"url":url, @"data":data, @"name":name}];
 
         // The home page is a source browser. Do not enumerate or render every app
