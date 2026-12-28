@@ -857,7 +857,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 @end
 
-@interface LCAppStoreSourcesViewController : UIViewController <UISearchResultsUpdating, UIGestureRecognizerDelegate>
+@interface LCAppStoreSourcesViewController : UIViewController <UISearchResultsUpdating, UIGestureRecognizerDelegate, UIScrollViewDelegate>
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, strong) UISearchController *searchController;
 @property (nonatomic, strong) UIScrollView *scrollView;
