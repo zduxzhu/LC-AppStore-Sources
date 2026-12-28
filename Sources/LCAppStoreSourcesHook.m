@@ -177,7 +177,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-76],
         [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
         [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
         [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
@@ -276,7 +276,20 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
         [gallery.heightAnchor constraintEqualToConstant:390].active = YES;
         [stack addArrangedSubview:gallery];
     }
+    // Keep the primary install action in a fixed bottom bar, outside the
+    // scrolling content, so it never collides with the scroll indicator.
+    UIView *bottomBar = [UIView new];
+    bottomBar.translatesAutoresizingMaskIntoConstraints = NO;
+    bottomBar.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    [self.view addSubview:bottomBar];
+
+    UIView *separator = [UIView new];
+    separator.translatesAutoresizingMaskIntoConstraints = NO;
+    separator.backgroundColor = UIColor.separatorColor;
+    [bottomBar addSubview:separator];
+
     UIButton *install = [UIButton buttonWithType:UIButtonTypeSystem];
+    install.translatesAutoresizingMaskIntoConstraints = NO;
     [install setTitle:LCASL(@"Get") forState:UIControlStateNormal];
     install.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     [install setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
@@ -284,7 +297,22 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     install.layer.cornerRadius = 14;
     install.contentEdgeInsets = UIEdgeInsetsMake(14, 24, 14, 24);
     [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
-    [stack addArrangedSubview:install];
+    [bottomBar addSubview:install];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [bottomBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [bottomBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [bottomBar.topAnchor constraintEqualToAnchor:scroll.bottomAnchor],
+        [bottomBar.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor],
+        [separator.topAnchor constraintEqualToAnchor:bottomBar.topAnchor],
+        [separator.leadingAnchor constraintEqualToAnchor:bottomBar.leadingAnchor],
+        [separator.trailingAnchor constraintEqualToAnchor:bottomBar.trailingAnchor],
+        [separator.heightAnchor constraintEqualToConstant:0.5],
+        [install.leadingAnchor constraintEqualToAnchor:bottomBar.leadingAnchor constant:20],
+        [install.trailingAnchor constraintEqualToAnchor:bottomBar.trailingAnchor constant:-20],
+        [install.topAnchor constraintEqualToAnchor:bottomBar.topAnchor constant:12],
+        [install.bottomAnchor constraintEqualToAnchor:bottomBar.bottomAnchor constant:-8]
+    ]];
 }
 - (void)installApp {
     NSDictionary *latest = nil;
