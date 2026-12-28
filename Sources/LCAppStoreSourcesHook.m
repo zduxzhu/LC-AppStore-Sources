@@ -951,7 +951,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     pan.delegate = self;
     // Once a horizontal swipe is recognized, cancel the card's pending tap.
     // A normal tap never recognizes this pan and still opens the source.
-    pan.cancelsTouchesInView = NO;
+    pan.cancelsTouchesInView = YES;
     [card addGestureRecognizer:pan];
     objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return container;
@@ -1073,59 +1073,98 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     });
 }
 - (UIView *)searchAppRow:(NSDictionary *)app sourceURL:(NSString *)url {
-    UIControl *row = [UIControl new];
+    // Keep the search result row visually and behaviorally consistent with
+    // the source-detail app cell: the entire left side opens details, while
+    // the separate GET control installs the app.
+    UIView *row = [UIView new];
     row.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    row.layer.cornerRadius = 17;
+    row.layer.cornerRadius = 18;
     row.layer.cornerCurve = kCACornerCurveContinuous;
     row.clipsToBounds = YES;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+
+    UIButton *open = [UIButton buttonWithType:UIButtonTypeSystem];
+    open.translatesAutoresizingMaskIntoConstraints = NO;
+    open.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    open.exclusiveTouch = YES;
+    [open addTarget:self action:@selector(openSearchAppRow:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(open, @selector(openSearchAppRow:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
     UIImageView *icon = [UIImageView new];
     icon.translatesAutoresizingMaskIntoConstraints = NO;
     icon.contentMode = UIViewContentModeScaleAspectFill;
     icon.clipsToBounds = YES;
-    icon.layer.cornerRadius = 12;
+    icon.layer.cornerRadius = 13;
     icon.backgroundColor = UIColor.tertiarySystemFillColor;
-    [row addSubview:icon];
+    [NSLayoutConstraint activateConstraints:@[
+        [icon.widthAnchor constraintEqualToConstant:56],
+        [icon.heightAnchor constraintEqualToConstant:56]
+    ]];
+
     UILabel *name = [UILabel new];
     name.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    name.numberOfLines = 1;
     name.text = LCASString(app[@"name"]) ?: LCASL(@"App");
     UILabel *meta = [UILabel new];
     meta.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
     meta.textColor = UIColor.secondaryLabelColor;
+    meta.numberOfLines = 1;
     meta.text = [NSString stringWithFormat:@"%@  ·  %@", LCASString(app[@"developerName"]) ?: LCASString(app[@"bundleIdentifier"]) ?: @"", [NSURL URLWithString:url].host ?: url];
     UILabel *subtitle = [UILabel new];
-    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
+    subtitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
     subtitle.textColor = UIColor.tertiaryLabelColor;
+    subtitle.numberOfLines = 1;
     subtitle.text = LCASString(app[@"subtitle"]) ?: @"";
     UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[name, meta, subtitle]];
     labels.axis = UILayoutConstraintAxisVertical;
+    labels.alignment = UIStackViewAlignmentLeading;
     labels.spacing = 3;
+    labels.userInteractionEnabled = NO;
     labels.translatesAutoresizingMaskIntoConstraints = NO;
-    [row addSubview:labels];
+
+    UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+    chevron.translatesAutoresizingMaskIntoConstraints = NO;
+    chevron.tintColor = UIColor.tertiaryLabelColor;
+    chevron.userInteractionEnabled = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [chevron.widthAnchor constraintEqualToConstant:9],
+        [chevron.heightAnchor constraintEqualToConstant:14]
+    ]];
+    [open addSubview:icon];
+    [open addSubview:labels];
+    [open addSubview:chevron];
+
     UIButton *get = [UIButton buttonWithType:UIButtonTypeSystem];
     [get setTitle:LCASL(@"Get") forState:UIControlStateNormal];
-    get.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    [get setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    get.backgroundColor = UIColor.systemBlueColor;
-    get.layer.cornerRadius = 12;
+    get.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    [get setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
+    get.backgroundColor = UIColor.tertiarySystemFillColor;
+    get.layer.cornerRadius = 15;
+    get.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
     get.translatesAutoresizingMaskIntoConstraints = NO;
     [get addTarget:self action:@selector(installSearchApp:) forControlEvents:UIControlEventTouchUpInside];
     objc_setAssociatedObject(get, @selector(installSearchApp:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    [row addSubview:open];
     [row addSubview:get];
     [NSLayoutConstraint activateConstraints:@[
-        [icon.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:12],
-        [icon.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [icon.widthAnchor constraintEqualToConstant:52], [icon.heightAnchor constraintEqualToConstant:52],
+        [open.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:4],
+        [open.trailingAnchor constraintEqualToAnchor:get.leadingAnchor constant:-8],
+        [open.topAnchor constraintEqualToAnchor:row.topAnchor],
+        [open.bottomAnchor constraintEqualToAnchor:row.bottomAnchor],
+        [icon.leadingAnchor constraintEqualToAnchor:open.leadingAnchor constant:10],
+        [icon.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
         [labels.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
-        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:get.leadingAnchor constant:-8],
-        [labels.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
+        [labels.trailingAnchor constraintLessThanOrEqualToAnchor:chevron.leadingAnchor constant:-8],
+        [labels.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
+        [chevron.trailingAnchor constraintEqualToAnchor:open.trailingAnchor constant:-8],
+        [chevron.centerYAnchor constraintEqualToAnchor:open.centerYAnchor],
         [get.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
         [get.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [get.widthAnchor constraintGreaterThanOrEqualToConstant:58],
+        [get.widthAnchor constraintGreaterThanOrEqualToConstant:62],
         [get.heightAnchor constraintEqualToConstant:34],
-        [row.heightAnchor constraintGreaterThanOrEqualToConstant:78]
+        [row.heightAnchor constraintEqualToConstant:92]
     ]];
-    [row addTarget:self action:@selector(openSearchAppRow:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(row, @selector(openSearchAppRow:), @{@"app": app, @"url": url}, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     LCASLoadImage(icon, LCASString(app[@"iconURL"]), url);
     return row;
 }
