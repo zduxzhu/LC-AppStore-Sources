@@ -1135,11 +1135,13 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     CGFloat vertical = fabs(velocity.y);
     if (horizontal <= vertical * 1.25) return NO;
 
-    // Closed cards only reveal actions on a left swipe. An already-open card
-    // may also be swiped right to close. Vertical movement is left to the
-    // enclosing UIScrollView.
-    UIView *card = pan.view;
-    return card.transform.tx < -1.0 || velocity.x < 0;
+    // Recognize horizontal pans in BOTH directions. A rightward swipe on a
+    // closed card must still be consumed by this recognizer; otherwise UIKit
+    // can interpret the end of that swipe as the card button's tap and push
+    // the source detail page. The pan handler clamps a closed card at zero,
+    // so right swipes remain visually inert while never triggering a tap.
+    // On an open card, the same rightward pan closes the revealed menu.
+    return YES;
 }
 
 - (void)handleSourceCardPan:(UIPanGestureRecognizer *)pan {
