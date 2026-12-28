@@ -468,6 +468,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSArray<NSDictionary *> *allApps;
 @property (nonatomic, strong) NSArray<NSDictionary *> *filteredApps;
+@property (nonatomic, strong) NSArray<NSDictionary *> *visibleApps;
 @property (nonatomic, strong) UIView *tableHeader;
 @property (nonatomic, strong) UILabel *appsSectionLabel;
 @property (nonatomic, strong) NSLayoutConstraint *headerWidthConstraint;
@@ -485,6 +486,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     for (id app in rawApps) if ([app isKindOfClass:NSDictionary.class] && LCASString(app[@"name"]).length) [validApps addObject:app];
     self.allApps = [validApps copy];
     self.filteredApps = self.allApps;
+    self.visibleApps = [self.filteredApps subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)30, self.filteredApps.count))];
 
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
     self.searchController.searchResultsUpdater = self;
@@ -513,7 +515,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     self.tableView.directionalLockEnabled = YES;
     self.tableView.alwaysBounceHorizontal = NO;
     self.tableView.showsHorizontalScrollIndicator = NO;
-    self.tableView.contentInset = UIEdgeInsetsMake(10, 18, 24, 18);
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
+    self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     self.tableView.rowHeight = 92;
@@ -521,8 +524,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAppRowCell"];
     [self.view addSubview:self.tableView];
     [NSLayoutConstraint activateConstraints:@[
-        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
         [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
@@ -622,10 +625,24 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     [super viewDidLayoutSubviews];
     [self updateHeaderSize];
 }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.filteredApps.count; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.visibleApps.count; }
+- (void)loadNextAppBatch {
+    NSUInteger current = self.visibleApps.count;
+    if (current >= self.filteredApps.count) return;
+    NSUInteger next = MIN(current + 30, self.filteredApps.count);
+    self.visibleApps = [self.filteredApps subarrayWithRange:NSMakeRange(0, next)];
+    NSMutableArray<NSIndexPath *> *paths = [NSMutableArray arrayWithCapacity:next - current];
+    for (NSUInteger row = current; row < next; row++) [paths addObject:[NSIndexPath indexPathForRow:row inSection:0]];
+    [self.tableView insertRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationFade];
+}
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView != self.tableView || self.visibleApps.count >= self.filteredApps.count) return;
+    CGFloat remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.size.height);
+    if (remaining < 500) [self loadNextAppBatch];
+}
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.row < 0 || indexPath.row >= self.filteredApps.count) return;
-    NSDictionary *selectedApp = self.filteredApps[indexPath.row];
+    NSDictionary *selectedApp = self.visibleApps[indexPath.row];
     LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
     detail.app = selectedApp;
     detail.sourceURL = self.sourceURL;
@@ -633,7 +650,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAppRowCell" forIndexPath:indexPath];
-    NSDictionary *app = self.filteredApps[indexPath.row];
+    NSDictionary *app = self.visibleApps[indexPath.row];
     [cell configureWithApp:app sourceURL:self.sourceURL];
     __weak typeof(self) weakSelf = self;
     cell.openHandler = ^(NSDictionary *selectedApp) {
@@ -681,6 +698,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (generation != self.searchGeneration) return;
                 self.filteredApps = matches;
+                self.visibleApps = [matches subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)30, matches.count))];
                 [self.tableView reloadData];
                 if ([self.tableView.backgroundView isKindOfClass:UILabel.class]) ((UILabel *)self.tableView.backgroundView).hidden = self.filteredApps.count > 0;
             });
@@ -704,6 +722,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 @property (nonatomic, strong) NSMutableArray<NSString *> *sourceURLs;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sourceData;
 @property (nonatomic, strong) NSMutableSet<NSString *> *loadingURLs;
+@property (nonatomic, copy) NSString *openSwipeSourceURL;
+@property (nonatomic, weak) LCASSourceCard *activeSwipeCard;
 @end
 
 @implementation LCAppStoreSourcesViewController
@@ -881,6 +901,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     card.layer.cornerRadius = 18.0;
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.clipsToBounds = YES;
+    if ([self.openSwipeSourceURL isEqualToString:url]) card.transform = CGAffineTransformMakeTranslation(-136, 0);
     [container addSubview:update];
     [container addSubview:remove];
     [container addSubview:card];
@@ -929,10 +950,18 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     UIView *container = objc_getAssociatedObject(pan, @selector(handleSourceCardPan:));
     UIView *card = pan.view;
     if (!container || !card) return;
+    if (pan.state == UIGestureRecognizerStateBegan) {
+        if (self.activeSwipeCard && self.activeSwipeCard != card) {
+            [UIView animateWithDuration:0.18 animations:^{ self.activeSwipeCard.transform = CGAffineTransformIdentity; }];
+        }
+        self.activeSwipeCard = (LCASSourceCard *)card;
+    }
     CGFloat x = [pan translationInView:container].x;
     if (pan.state == UIGestureRecognizerStateChanged) card.transform = CGAffineTransformMakeTranslation(MIN(0, MAX(-136, x)), 0);
     else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
         CGFloat offset = x < -58 ? -136 : 0;
+        self.openSwipeSourceURL = offset ? ((LCASSourceCard *)card).sourceURL : nil;
+        if (!offset) self.activeSwipeCard = nil;
         [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformMakeTranslation(offset, 0); } completion:nil];
     }
 }
@@ -951,6 +980,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
 }
 
 - (void)openSource:(LCASSourceCard *)card {
+    self.openSwipeSourceURL = nil;
+    self.activeSwipeCard = nil;
     NSString *url = card.sourceURL;
     if (!url.length) return;
     LCASSourceDetailViewController *detail = [LCASSourceDetailViewController new];
