@@ -572,7 +572,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // system vertical scroll indicator with no custom indicator styling.
     self.tableView.showsVerticalScrollIndicator = YES;
     self.tableView.indicatorStyle = UIScrollViewIndicatorStyleDefault;
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
+    // The table's content is inset 16pt from the screen edges, but its
+    // indicator should align with the full-width Sources home scroll view.
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, -16, 0, -16);
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
     self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
