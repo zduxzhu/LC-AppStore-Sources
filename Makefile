@@ -12,10 +12,9 @@ all: $(OUTPUT)
 $(OUTPUT): $(SOURCE)
 	mkdir -p build
 	$(CLANG) -target $(TARGET) -isysroot $(SDK) -fobjc-arc -dynamiclib \
-		-framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore \
+		-framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore -framework ImageIO \
 		-install_name @rpath/LC-AppStore-Sources.dylib \
 		$(SOURCE) -o $(OUTPUT)
 
 clean:
 	rm -rf build
-# Trigger a fresh CI build after the linker framework fix.
