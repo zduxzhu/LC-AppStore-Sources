@@ -367,6 +367,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @end
 
 @implementation LCASAppRowCell
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    // Keep the table/scroll indicator full-width like the Sources home page,
+    // while visually inseting each app card by 16pt with a small vertical gap.
+    self.contentView.frame = CGRectInset(self.bounds, 16.0, 4.0);
+}
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
     if (!self) return nil;
@@ -550,9 +556,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // system vertical scroll indicator with no custom indicator styling.
     self.tableView.showsVerticalScrollIndicator = YES;
     self.tableView.indicatorStyle = UIScrollViewIndicatorStyleDefault;
-    // The table's content is inset 16pt from the screen edges, but its
-    // indicator should align with the full-width Sources home scroll view.
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, -16, 0, -16);
+    // Keep the table view full-width, matching the Sources home scroll view.
+    // Card insets are applied by the cell itself, never by negative indicator insets.
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsZero;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
     self.tableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.tableView.dataSource = self;
@@ -562,8 +568,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAppRowCell"];
     [self.view addSubview:self.tableView];
     [NSLayoutConstraint activateConstraints:@[
-        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:16],
-        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.tableView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor]
     ]];
