@@ -864,6 +864,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, strong) UIStackView *contentStack;
 @property (nonatomic, strong) UILabel *summaryLabel;
 @property (nonatomic, strong) UIRefreshControl *refreshControl;
+@property (nonatomic, strong) UILabel *yourSourcesHeadingLabel;
 @property (nonatomic, strong) NSMutableArray<NSString *> *sourceURLs;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sourceData;
 @property (nonatomic, strong) NSMutableSet<NSString *> *loadingURLs;
@@ -875,7 +876,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = LCASL(@"Sources");
+    // The large in-content heading is the only title at the top. The compact
+    // navigation title appears only after that heading scrolls away.
+    self.title = @"";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
@@ -902,6 +905,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.scrollView.directionalLockEnabled = YES;
     self.scrollView.alwaysBounceHorizontal = NO;
     self.scrollView.showsHorizontalScrollIndicator = NO;
+    self.scrollView.delegate = self;
     [self.view addSubview:self.scrollView];
 
     self.contentStack = [UIStackView new];
@@ -1406,6 +1410,16 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self presentViewController:sheet animated:YES completion:nil];
 }
 
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView != self.scrollView || !self.yourSourcesHeadingLabel) return;
+    // Show the compact title only after the in-content heading has moved
+    // above the navigation bar boundary. Hide it again when scrolling up.
+    CGRect headingRect = [self.yourSourcesHeadingLabel convertRect:self.yourSourcesHeadingLabel.bounds toView:self.view];
+    BOOL headingHasScrolledAway = CGRectGetMaxY(headingRect) <= self.view.safeAreaInsets.top + 4.0;
+    NSString *desiredTitle = headingHasScrolledAway ? LCASL(@"YourSources") : @"";
+    if (![self.title isEqualToString:desiredTitle]) self.title = desiredTitle;
+}
+
 - (void)renderSources {
     if (!self.contentStack || !self.sourceURLs || !self.sourceData) return;
     for (UIView *view in self.contentStack.arrangedSubviews) {
@@ -1413,11 +1427,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [view removeFromSuperview];
     }
 
-    UILabel *heading = [UILabel new];
-    heading.text = LCASL(@"YourSources");
-    heading.font = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
-    heading.textColor = UIColor.labelColor;
-    [self.contentStack addArrangedSubview:heading];
+    self.yourSourcesHeadingLabel = [UILabel new];
+    self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
+    UIFont *largeTitleFont = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
+    self.yourSourcesHeadingLabel.font = [UIFont systemFontOfSize:largeTitleFont.pointSize weight:UIFontWeightBold];
+    self.yourSourcesHeadingLabel.textColor = UIColor.labelColor;
+    [self.contentStack addArrangedSubview:self.yourSourcesHeadingLabel];
 
     UILabel *description = [UILabel new];
     description.text = LCASL(@"Intro");
