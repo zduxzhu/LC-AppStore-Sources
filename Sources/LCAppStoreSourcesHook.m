@@ -127,12 +127,29 @@ static NSURL *LCASResolveURL(NSString *value, NSString *base) {
     return [NSURL URLWithString:value relativeToURL:[NSURL URLWithString:base]].absoluteURL;
 }
 
+static char LCASImageURLAssociationKey;
+static NSCache<NSString *, UIImage *> *LCASImageCache(void) {
+    static NSCache<NSString *, UIImage *> *cache;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{ cache = [NSCache new]; cache.countLimit = 300; });
+    return cache;
+}
 static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base) {
     NSURL *url = LCASResolveURL(value, base);
+    NSString *key = url.absoluteString;
+    objc_setAssociatedObject(view, &LCASImageURLAssociationKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    view.image = nil;
     if (!url) return;
+    UIImage *cached = [LCASImageCache() objectForKey:key];
+    if (cached) { view.image = cached; return; }
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         UIImage *image = data ? [UIImage imageWithData:data] : nil;
-        if (image) dispatch_async(dispatch_get_main_queue(), ^{ view.image = image; });
+        if (!image) return;
+        [LCASImageCache() setObject:image forKey:key];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSString *currentKey = objc_getAssociatedObject(view, &LCASImageURLAssociationKey);
+            if ([currentKey isEqualToString:key]) view.image = image;
+        });
     }];
     [task resume];
 }
