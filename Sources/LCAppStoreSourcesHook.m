@@ -245,6 +245,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    scroll.directionalLockEnabled = YES;
+    scroll.alwaysBounceHorizontal = NO;
+    scroll.showsHorizontalScrollIndicator = NO;
     [self.view addSubview:scroll];
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
@@ -894,6 +897,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.scrollView = [UIScrollView new];
     self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
     self.scrollView.alwaysBounceVertical = YES;
+    // The Sources home page is vertically scrollable. Locking its dominant
+    // axis prevents horizontal drift from competing with source-card swipes.
+    self.scrollView.directionalLockEnabled = YES;
+    self.scrollView.alwaysBounceHorizontal = NO;
+    self.scrollView.showsHorizontalScrollIndicator = NO;
     [self.view addSubview:self.scrollView];
 
     self.contentStack = [UIStackView new];
@@ -1136,6 +1144,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     ]];
     UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
     pan.delegate = self;
+    pan.minimumNumberOfTouches = 1;
+    pan.maximumNumberOfTouches = 1;
     // Once a horizontal swipe is recognized, cancel the card's pending tap.
     // A normal tap never recognizes this pan and still opens the source.
     pan.cancelsTouchesInView = YES;
