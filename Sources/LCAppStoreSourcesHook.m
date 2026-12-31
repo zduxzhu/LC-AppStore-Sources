@@ -1416,7 +1416,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             identifier:nil
             options:UIMenuOptionsSingleSelection
             children:actions];
-        sortItem.primaryAction = nil;
     }
 }
 - (void)showSortOptions {
@@ -1426,8 +1425,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSArray<NSString *> *keys = @[@"SortUpdatedNewest", @"SortUpdatedOldest", @"SortNameAscending", @"SortNameDescending"];
     for (NSInteger mode = 0; mode < (NSInteger)keys.count; mode++) {
         NSString *title = LCASL(keys[mode]);
-        UIAlertActionStyle style = (self.sortMode == mode) ? UIAlertActionStyleDestructive : UIAlertActionStyleDefault;
-        [sheet addAction:[UIAlertAction actionWithTitle:title style:style handler:^(UIAlertAction *action) {
+        if (self.sortMode == mode) title = [NSString stringWithFormat:@"✓  %@", title];
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             [weakSelf selectSortMode:mode];
         }]];
     }
