@@ -1336,8 +1336,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             image:[UIImage systemImageNamed:@"textformat.abc"]
             identifier:nil
             discoverabilityTitle:nil
-            attributes:UIMenuElementAttributesNone
-            state:(self.sortMode == 0 ? UIActionStateOn : UIActionStateOff)
+            attributes:(UIMenuElementAttributes)0
+            state:(self.sortMode == 0 ? UIMenuElementStateOn : UIMenuElementStateOff)
             handler:^(__kindof UIAction *action) {
                 weakSelf.sortMode = 0;
                 [weakSelf updateSortMenu];
@@ -1347,15 +1347,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             image:[UIImage systemImageNamed:@"clock"]
             identifier:nil
             discoverabilityTitle:nil
-            attributes:UIMenuElementAttributesNone
-            state:(self.sortMode == 1 ? UIActionStateOn : UIActionStateOff)
+            attributes:(UIMenuElementAttributes)0
+            state:(self.sortMode == 1 ? UIMenuElementStateOn : UIMenuElementStateOff)
             handler:^(__kindof UIAction *action) {
                 weakSelf.sortMode = 1;
                 [weakSelf updateSortMenu];
                 [weakSelf applyFilter];
             }];
         sortItem.menu = [UIMenu menuWithTitle:@"" children:@[updatedAction, nameAction]];
-        sortItem.showsMenuAsPrimaryAction = YES;
     }
 }
 - (void)showSortOptions {
