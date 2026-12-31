@@ -1054,6 +1054,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (generation != self.searchGeneration) return;
         NSArray<NSDictionary *> *apps = self.allApps;
+        NSDictionary *installedSnapshot = LCASInstalledAppVersions();
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
             NSArray<NSDictionary *> *matches = apps;
             if (query.length) {
@@ -1064,6 +1065,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
                 }
                 matches = [filtered copy];
             }
+            NSMutableArray *orderedMatches = [matches mutableCopy];
+            [orderedMatches sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                BOOL aInstalled = LCASInstalledVersionForApp(a, installedSnapshot).length > 0;
+                BOOL bInstalled = LCASInstalledVersionForApp(b, installedSnapshot).length > 0;
+                if (aInstalled != bInstalled) return aInstalled ? NSOrderedAscending : NSOrderedDescending;
+                return NSOrderedSame;
+            }];
+            matches = [orderedMatches copy];
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (generation != self.searchGeneration) return;
                 self.filteredApps = matches;
@@ -1432,6 +1441,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSArray<NSDictionary *> *entries = [self.allEntries copy] ?: @[];
     NSString *query = [self.searchText.lowercaseString copy] ?: @"";
     NSInteger sortMode = self.sortMode;
+    NSDictionary *installedSnapshot = LCASInstalledAppVersions();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (generation != self.processingGeneration) return;
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -1446,6 +1456,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
                 if (!query.length || [haystack containsString:query]) [result addObject:entry];
             }
             [result sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                BOOL installedA = LCASInstalledVersionForApp(a[@"app"], installedSnapshot).length > 0;
+                BOOL installedB = LCASInstalledVersionForApp(b[@"app"], installedSnapshot).length > 0;
+                if (installedA != installedB) return installedA ? NSOrderedAscending : NSOrderedDescending;
                 NSString *nameA = LCASString(a[@"app"][@"name"]) ?: @"";
                 NSString *nameB = LCASString(b[@"app"][@"name"]) ?: @"";
                 NSComparisonResult comparison = NSOrderedSame;
@@ -2320,6 +2333,15 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     }
 
     if (appMatches.count) {
+        NSDictionary *installedSnapshot = LCASInstalledAppVersions();
+        [appMatches sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+            BOOL installedA = LCASInstalledVersionForApp(a[@"app"], installedSnapshot).length > 0;
+            BOOL installedB = LCASInstalledVersionForApp(b[@"app"], installedSnapshot).length > 0;
+            if (installedA != installedB) return installedA ? NSOrderedAscending : NSOrderedDescending;
+            NSString *nameA = LCASString(a[@"app"][@"name"]) ?: @"";
+            NSString *nameB = LCASString(b[@"app"][@"name"]) ?: @"";
+            return [nameA localizedCaseInsensitiveCompare:nameB];
+        }];
         UILabel *section = [UILabel new];
         section.text = LCASL(@"Apps");
         section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
