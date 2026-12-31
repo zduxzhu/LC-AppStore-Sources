@@ -180,6 +180,17 @@ static BOOL LCASAppHasUpdate(NSDictionary *app, NSDictionary *installed) {
     NSString *remote = LCASString(LCASLatestVersion(app)[@"version"]);
     return local.length && remote.length && [remote compare:local options:NSNumericSearch] == NSOrderedDescending;
 }
+static CGSize LCASInstallButtonSize(void) {
+    UIFont *font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    NSArray<NSString *> *keys = @[@"Get", @"Update", @"Installed"];
+    CGFloat widest = 0;
+    for (NSString *key in keys) {
+        NSString *title = LCASL(key) ?: key;
+        CGFloat width = [title sizeWithAttributes:@{NSFontAttributeName: font}].width;
+        widest = MAX(widest, width);
+    }
+    return CGSizeMake(ceil(widest) + 32.0, 30.0);
+}
 static void LCASConfigureInstallButton(UIButton *button, NSDictionary *app) {
     NSDictionary *installed = LCASInstalledAppVersions();
     NSString *localVersion = LCASInstalledVersionForApp(app, installed);
@@ -384,7 +395,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     LCASAppDetailButton *install = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
     self.installButton = install;
     LCASConfigureInstallButton(install, self.app);
-    [install.widthAnchor constraintGreaterThanOrEqualToConstant:62].active = YES;
+    CGSize installSize = LCASInstallButtonSize();
+    [install.widthAnchor constraintEqualToConstant:installSize.width].active = YES;
+    [install.heightAnchor constraintEqualToConstant:installSize.height].active = YES;
     [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
     [hero addArrangedSubview:install];
 
@@ -757,7 +770,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.separatorView.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
         [self.separatorView.heightAnchor constraintEqualToConstant:0.5],
         [self.openButton.widthAnchor constraintEqualToAnchor:actions.widthAnchor constant:-86],
-        [self.installButton.widthAnchor constraintGreaterThanOrEqualToConstant:62]
+        [self.installButton.widthAnchor constraintEqualToConstant:LCASInstallButtonSize().width],
+        [self.installButton.heightAnchor constraintEqualToConstant:LCASInstallButtonSize().height]
     ]];
     [self.openButton setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     [self.openButton setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
