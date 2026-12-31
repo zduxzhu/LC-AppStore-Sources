@@ -227,6 +227,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @interface LCASAppDetailViewController : UIViewController
 @property (nonatomic, copy) NSDictionary *app;
 @property (nonatomic, copy) NSString *sourceURL;
+@property (nonatomic, assign) BOOL isUpdate;
 @end
 
 @implementation LCASAppDetailViewController
@@ -288,11 +289,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // Keep GET beside the app identity at the top of the detail page,
     // rather than pinning it to the bottom edge of the screen.
     LCASAppDetailButton *install = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
-    [install setTitle:LCASL(@"Get") forState:UIControlStateNormal];
+    [install setTitle:LCASL(self.isUpdate ? @"Update" : @"Get") forState:UIControlStateNormal];
     install.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     [install setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
     install.backgroundColor = UIColor.tertiarySystemFillColor;
     install.layer.cornerRadius = 15;
+    install.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(self.isUpdate ? @"Update" : @"Get"), LCASString(self.app[@"name"]) ?: @""];
     install.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
     [install.widthAnchor constraintEqualToConstant:62].active = YES;
     [install.heightAnchor constraintEqualToConstant:34].active = YES;
@@ -409,6 +411,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     if (hypot(point.x - self.trackingOrigin.x, point.y - self.trackingOrigin.y) > 12.0) {
         self.cancelledByMovement = YES;
         [self cancelTrackingWithEvent:event];
+        return; // Do not let the superclass resume tracking after a drag.
     }
     [super touchesMoved:touches withEvent:event];
 }
@@ -1029,6 +1032,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
         detail.app = selected;
         detail.sourceURL = url;
+        detail.isUpdate = YES;
         [weakSelf.navigationController pushViewController:detail animated:YES];
     };
     cell.installHandler = ^(NSDictionary *selected) {
@@ -1643,19 +1647,56 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.summaryLabel.text = [NSString stringWithFormat:@"%@ · %lu", LCASL(@"Sources"), (unsigned long)self.sourceURLs.count];
 
     [self.contentStack addArrangedSubview:self.summaryLabel];
-    UIButton *updatesButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIControl *updatesButton = [UIControl new];
     updatesButton.translatesAutoresizingMaskIntoConstraints = NO;
     updatesButton.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    updatesButton.layer.cornerRadius = 18.0;
+    updatesButton.layer.cornerRadius = 16.0;
     updatesButton.layer.cornerCurve = kCACornerCurveContinuous;
-    updatesButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    updatesButton.contentEdgeInsets = UIEdgeInsetsMake(14, 16, 14, 16);
-    NSMutableAttributedString *updatesTitle = [[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"↻  %@", LCASL(@"AppUpdates")] attributes:@{NSFontAttributeName:[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline], NSForegroundColorAttributeName:UIColor.labelColor}];
-    [updatesTitle appendAttributedString:[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"\n%@", LCASL(@"AppUpdatesHint")] attributes:@{NSFontAttributeName:[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], NSForegroundColorAttributeName:UIColor.secondaryLabelColor}]];
-    [updatesButton setAttributedTitle:updatesTitle forState:UIControlStateNormal];
+    updatesButton.accessibilityTraits = UIAccessibilityTraitButton;
+    updatesButton.accessibilityLabel = LCASL(@"AppUpdates");
+    UIImageView *updatesIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.down.circle.fill"]];
+    updatesIcon.translatesAutoresizingMaskIntoConstraints = NO;
+    updatesIcon.tintColor = UIColor.systemBlueColor;
+    updatesIcon.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *updatesName = [UILabel new];
+    updatesName.translatesAutoresizingMaskIntoConstraints = NO;
+    updatesName.text = LCASL(@"AppUpdates");
+    updatesName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    updatesName.textColor = UIColor.labelColor;
+    UILabel *updatesHint = [UILabel new];
+    updatesHint.translatesAutoresizingMaskIntoConstraints = NO;
+    updatesHint.text = LCASL(@"AppUpdatesHint");
+    updatesHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    updatesHint.textColor = UIColor.secondaryLabelColor;
+    UIImageView *updatesChevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+    updatesChevron.translatesAutoresizingMaskIntoConstraints = NO;
+    updatesChevron.tintColor = UIColor.tertiaryLabelColor;
+    UIStackView *updatesLabels = [[UIStackView alloc] initWithArrangedSubviews:@[updatesName, updatesHint]];
+    updatesLabels.translatesAutoresizingMaskIntoConstraints = NO;
+    updatesLabels.axis = UILayoutConstraintAxisVertical;
+    updatesLabels.spacing = 4;
+    updatesLabels.userInteractionEnabled = NO;
+    updatesIcon.userInteractionEnabled = NO;
+    updatesChevron.userInteractionEnabled = NO;
+    [updatesButton addSubview:updatesIcon];
+    [updatesButton addSubview:updatesLabels];
+    [updatesButton addSubview:updatesChevron];
+    [NSLayoutConstraint activateConstraints:@[
+        [updatesIcon.leadingAnchor constraintEqualToAnchor:updatesButton.leadingAnchor constant:16],
+        [updatesIcon.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
+        [updatesIcon.widthAnchor constraintEqualToConstant:30],
+        [updatesIcon.heightAnchor constraintEqualToConstant:30],
+        [updatesLabels.leadingAnchor constraintEqualToAnchor:updatesIcon.trailingAnchor constant:12],
+        [updatesLabels.trailingAnchor constraintLessThanOrEqualToAnchor:updatesChevron.leadingAnchor constant:-10],
+        [updatesLabels.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
+        [updatesChevron.trailingAnchor constraintEqualToAnchor:updatesButton.trailingAnchor constant:-16],
+        [updatesChevron.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
+        [updatesChevron.widthAnchor constraintEqualToConstant:10],
+        [updatesChevron.heightAnchor constraintEqualToConstant:16],
+        [updatesButton.heightAnchor constraintEqualToConstant:72]
+    ]];
     [updatesButton addTarget:self action:@selector(openAppUpdates) forControlEvents:UIControlEventTouchUpInside];
     [self.contentStack addArrangedSubview:updatesButton];
-    [updatesButton.heightAnchor constraintGreaterThanOrEqualToConstant:76].active = YES;
 
 
     NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
