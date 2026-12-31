@@ -141,26 +141,34 @@ static NSDictionary *LCASLatestVersion(NSDictionary *app) {
     return app;
 }
 static NSDictionary<NSString *, NSString *> *LCASInstalledAppVersions(void) {
-    Class helper = objc_getClass("LCUITweakHelper");
-    NSMutableArray *models = [NSMutableArray array];
-    SEL appsSel = NSSelectorFromString(@"apps"), hiddenSel = NSSelectorFromString(@"hiddenApps");
-    if (helper && [helper respondsToSelector:appsSel]) {
-        id value = ((id (*)(id, SEL))objc_msgSend)(helper, appsSel);
-        if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
+    static NSDictionary *cachedVersions = nil;
+    static NSDate *cachedAt = nil;
+    @synchronized ([UIApplication class]) {
+        NSDate *now = [NSDate date];
+        if (cachedVersions && cachedAt && [now timeIntervalSinceDate:cachedAt] < 2.0) return cachedVersions;
+        Class helper = objc_getClass("LCUITweakHelper");
+        NSMutableArray *models = [NSMutableArray array];
+        SEL appsSel = NSSelectorFromString(@"apps"), hiddenSel = NSSelectorFromString(@"hiddenApps");
+        if (helper && [helper respondsToSelector:appsSel]) {
+            id value = ((id (*)(id, SEL))objc_msgSend)(helper, appsSel);
+            if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
+        }
+        if (helper && [helper respondsToSelector:hiddenSel]) {
+            id value = ((id (*)(id, SEL))objc_msgSend)(helper, hiddenSel);
+            if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
+        }
+        NSMutableDictionary *result = [NSMutableDictionary dictionary];
+        SEL bundleSel = NSSelectorFromString(@"bundleIdentifier"), versionSel = NSSelectorFromString(@"version");
+        for (id model in models) {
+            if (![model respondsToSelector:bundleSel] || ![model respondsToSelector:versionSel]) continue;
+            NSString *bundle = LCASString(((id (*)(id, SEL))objc_msgSend)(model, bundleSel));
+            NSString *version = LCASString(((id (*)(id, SEL))objc_msgSend)(model, versionSel));
+            if (bundle.length && version.length) result[bundle.lowercaseString] = version;
+        }
+        cachedVersions = [result copy];
+        cachedAt = now;
+        return cachedVersions;
     }
-    if (helper && [helper respondsToSelector:hiddenSel]) {
-        id value = ((id (*)(id, SEL))objc_msgSend)(helper, hiddenSel);
-        if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
-    }
-    NSMutableDictionary *result = [NSMutableDictionary dictionary];
-    SEL bundleSel = NSSelectorFromString(@"bundleIdentifier"), versionSel = NSSelectorFromString(@"version");
-    for (id model in models) {
-        if (![model respondsToSelector:bundleSel] || ![model respondsToSelector:versionSel]) continue;
-        NSString *bundle = LCASString(((id (*)(id, SEL))objc_msgSend)(model, bundleSel));
-        NSString *version = LCASString(((id (*)(id, SEL))objc_msgSend)(model, versionSel));
-        if (bundle.length && version.length) result[bundle.lowercaseString] = version;
-    }
-    return [result copy];
 }
 static NSString *LCASInstalledVersionForApp(NSDictionary *app, NSDictionary *installed) {
     NSString *bundle = LCASString(app[@"bundleIdentifier"]);
@@ -574,6 +582,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 - (void)oldVersionTapped:(UIButton *)sender {
     NSDictionary *version = objc_getAssociatedObject(sender, @selector(oldVersionTapped:));
     if ([version isKindOfClass:NSDictionary.class]) [self installHistoricalVersion:version];
+}
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self updateInstallButtonState];
 }
 - (void)updateInstallButtonState {
     if (!self.installButton) return;
