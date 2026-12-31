@@ -180,6 +180,23 @@ static BOOL LCASAppHasUpdate(NSDictionary *app, NSDictionary *installed) {
     NSString *remote = LCASString(LCASLatestVersion(app)[@"version"]);
     return local.length && remote.length && [remote compare:local options:NSNumericSearch] == NSOrderedDescending;
 }
+static void LCASConfigureInstallButton(UIButton *button, NSDictionary *app) {
+    NSDictionary *installed = LCASInstalledAppVersions();
+    NSString *localVersion = LCASInstalledVersionForApp(app, installed);
+    BOOL updateAvailable = LCASAppHasUpdate(app, installed);
+    NSString *key = !localVersion.length ? @"Get" : (updateAvailable ? @"Update" : @"Installed");
+    BOOL enabled = !localVersion.length || updateAvailable;
+    button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    button.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
+    button.layer.cornerRadius = 15;
+    button.backgroundColor = enabled ? UIColor.tertiarySystemFillColor : UIColor.quaternarySystemFillColor;
+    [button setTitle:LCASL(key) forState:UIControlStateNormal];
+    [button setTitle:LCASL(key) forState:UIControlStateDisabled];
+    [button setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
+    [button setTitleColor:UIColor.secondaryLabelColor forState:UIControlStateDisabled];
+    button.enabled = enabled;
+    button.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(key), LCASString(app[@"name"]) ?: @""];
+}
 
 static NSDate *LCASVersionDate(NSDictionary *version) {
     NSString *raw = LCASString(version[@"date"]) ?: LCASString(version[@"releaseDate"]) ?: LCASString(version[@"updatedDate"]);
@@ -366,14 +383,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // rather than pinning it to the bottom edge of the screen.
     LCASAppDetailButton *install = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
     self.installButton = install;
-    install.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    install.backgroundColor = UIColor.tertiarySystemFillColor;
-    install.layer.cornerRadius = 15;
-    install.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
+    LCASConfigureInstallButton(install, self.app);
     [install.widthAnchor constraintGreaterThanOrEqualToConstant:62].active = YES;
-    [install.heightAnchor constraintEqualToConstant:34].active = YES;
     [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
-    [self updateInstallButtonState];
     [hero addArrangedSubview:install];
 
     [stack addArrangedSubview:hero];
@@ -589,15 +601,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 - (void)updateInstallButtonState {
     if (!self.installButton) return;
-    NSDictionary *installed = LCASInstalledAppVersions();
-    NSString *local = LCASInstalledVersionForApp(self.app, installed);
-    BOOL update = LCASAppHasUpdate(self.app, installed);
-    NSString *key = !local.length ? @"Get" : (update ? @"Update" : @"Installed");
-    [self.installButton setTitle:LCASL(key) forState:UIControlStateNormal];
-    self.installButton.enabled = !local.length || update;
-    [self.installButton setTitleColor:self.installButton.enabled ? UIColor.systemBlueColor : UIColor.secondaryLabelColor forState:UIControlStateNormal];
-    self.installButton.backgroundColor = self.installButton.enabled ? UIColor.tertiarySystemFillColor : UIColor.quaternarySystemFillColor;
-    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(key), LCASString(self.app[@"name"]) ?: @""];
+    LCASConfigureInstallButton(self.installButton, self.app);
 }
 - (void)installApp {
     NSDictionary *installed = LCASInstalledAppVersions();
@@ -786,16 +790,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.nameLabel.text = name;
     self.metadataLabel.text = version.length ? [NSString stringWithFormat:@"%@  ·  %@", developer, version] : developer;
     self.summaryLabel.text = LCASString(app[@"subtitle"]) ?: LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"";
-    NSDictionary *installed = LCASInstalledAppVersions();
-    NSString *localVersion = LCASInstalledVersionForApp(app, installed);
-    BOOL updateAvailable = LCASAppHasUpdate(app, installed);
-    NSString *buttonKey = !localVersion.length ? @"Get" : (updateAvailable ? @"Update" : @"Installed");
-    [self.installButton setTitle:LCASL(buttonKey) forState:UIControlStateNormal];
-    self.installButton.enabled = !localVersion.length || updateAvailable;
-    [self.installButton setTitleColor:self.installButton.enabled ? UIColor.systemBlueColor : UIColor.secondaryLabelColor forState:UIControlStateNormal];
-    self.installButton.backgroundColor = self.installButton.enabled ? UIColor.tertiarySystemFillColor : UIColor.quaternarySystemFillColor;
+    LCASConfigureInstallButton(self.installButton, app);
     self.openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", name];
-    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(buttonKey), name];
     LCASLoadImage(self.appIcon, LCASString(app[@"iconURL"]), sourceURL, @"app.fill");
 }
 - (void)openTapped { if (self.openHandler && self.app) self.openHandler(self.app); }
