@@ -1233,7 +1233,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSDictionary *sourceData;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UISearchBar *searchBar;
-@property (nonatomic, strong) UISegmentedControl *sortControl;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
 @property (nonatomic, copy) NSArray<NSDictionary *> *filteredEntries;
@@ -1266,11 +1265,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         self.searchBar.searchTextField.clipsToBounds = YES;
     }
     [self.view addSubview:self.searchBar];
-    self.sortControl = [[UISegmentedControl alloc] initWithItems:@[LCASL(@"SortName"), LCASL(@"SortUpdated")]];
-    self.sortControl.translatesAutoresizingMaskIntoConstraints = NO;
-    self.sortControl.selectedSegmentIndex = 1;
-    [self.sortControl addTarget:self action:@selector(sortChanged:) forControlEvents:UIControlEventValueChanged];
-    [self.view addSubview:self.sortControl];
+    [self updateSortMenu];
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -1289,13 +1284,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
-        [self.sortControl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
-        [self.sortControl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [self.sortControl.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:6],
-        [self.sortControl.heightAnchor constraintEqualToConstant:32],
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.sortControl.bottomAnchor constant:8],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:8],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     [self rebuildEntries];
@@ -1330,9 +1321,61 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         });
     });
 }
-- (void)sortChanged:(UISegmentedControl *)sender {
-    self.sortMode = sender.selectedSegmentIndex;
-    [self applyFilter];
+- (void)updateSortMenu {
+    UIBarButtonItem *sortItem = self.navigationItem.rightBarButtonItem;
+    if (!sortItem) {
+        sortItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down"]
+                                                    style:UIBarButtonItemStylePlain
+                                                   target:self
+                                                   action:@selector(showSortOptions)];
+        self.navigationItem.rightBarButtonItem = sortItem;
+    }
+    if (@available(iOS 14.0, *)) {
+        __weak typeof(self) weakSelf = self;
+        UIAction *nameAction = [UIAction actionWithTitle:LCASL(@"SortName")
+            image:[UIImage systemImageNamed:@"textformat.abc"]
+            identifier:nil
+            discoverabilityTitle:nil
+            attributes:UIMenuElementAttributesNone
+            state:(self.sortMode == 0 ? UIActionStateOn : UIActionStateOff)
+            handler:^(__kindof UIAction *action) {
+                weakSelf.sortMode = 0;
+                [weakSelf updateSortMenu];
+                [weakSelf applyFilter];
+            }];
+        UIAction *updatedAction = [UIAction actionWithTitle:LCASL(@"SortUpdated")
+            image:[UIImage systemImageNamed:@"clock"]
+            identifier:nil
+            discoverabilityTitle:nil
+            attributes:UIMenuElementAttributesNone
+            state:(self.sortMode == 1 ? UIActionStateOn : UIActionStateOff)
+            handler:^(__kindof UIAction *action) {
+                weakSelf.sortMode = 1;
+                [weakSelf updateSortMenu];
+                [weakSelf applyFilter];
+            }];
+        sortItem.menu = [UIMenu menuWithTitle:@"" children:@[updatedAction, nameAction]];
+        sortItem.showsMenuAsPrimaryAction = YES;
+    }
+}
+- (void)showSortOptions {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:nil
+        message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"SortUpdated") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        weakSelf.sortMode = 1;
+        [weakSelf updateSortMenu];
+        [weakSelf applyFilter];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"SortName") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        weakSelf.sortMode = 0;
+        [weakSelf updateSortMenu];
+        [weakSelf applyFilter];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) popover.barButtonItem = self.navigationItem.rightBarButtonItem;
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar {
     [searchBar setShowsCancelButton:YES animated:YES];
