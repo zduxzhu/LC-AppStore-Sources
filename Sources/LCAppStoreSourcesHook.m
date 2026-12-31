@@ -2126,8 +2126,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.yourSourcesHeadingLabel = [UILabel new];
     self.yourSourcesHeadingLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
-    self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentCenter;
-    self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentCenter;
+    self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentLeft;
     UIFont *largeTitleFont = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
     self.yourSourcesHeadingLabel.font = [UIFont systemFontOfSize:largeTitleFont.pointSize weight:UIFontWeightBold];
     self.yourSourcesHeadingLabel.textColor = UIColor.labelColor;
