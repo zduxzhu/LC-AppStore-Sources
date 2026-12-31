@@ -1583,6 +1583,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.contentStack = [UIStackView new];
     self.contentStack.translatesAutoresizingMaskIntoConstraints = NO;
     self.contentStack.axis = UILayoutConstraintAxisVertical;
+    self.contentStack.alignment = UIStackViewAlignmentFill;
     self.contentStack.spacing = 14;
     [self.scrollView addSubview:self.contentStack];
 
@@ -2123,12 +2124,15 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     }
 
     self.yourSourcesHeadingLabel = [UILabel new];
+    self.yourSourcesHeadingLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
+    self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentCenter;
     self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentCenter;
     UIFont *largeTitleFont = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
     self.yourSourcesHeadingLabel.font = [UIFont systemFontOfSize:largeTitleFont.pointSize weight:UIFontWeightBold];
     self.yourSourcesHeadingLabel.textColor = UIColor.labelColor;
     [self.contentStack addArrangedSubview:self.yourSourcesHeadingLabel];
+    [self.yourSourcesHeadingLabel.widthAnchor constraintEqualToAnchor:self.contentStack.widthAnchor].active = YES;
 
     UILabel *description = [UILabel new];
     description.text = LCASL(@"Intro");
