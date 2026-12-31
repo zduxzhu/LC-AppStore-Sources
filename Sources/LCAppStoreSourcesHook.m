@@ -743,7 +743,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) void (^refreshHandler)(void);
 @property (nonatomic, copy) void (^removeHandler)(void);
-@property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UISearchController *searchController;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSArray<NSDictionary *> *allApps;
 @property (nonatomic, strong) NSArray<NSDictionary *> *filteredApps;
@@ -769,23 +769,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.filteredApps = self.allApps;
     self.visibleApps = [self.filteredApps subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)30, self.filteredApps.count))];
 
-    // Use a standalone search bar. UISearchController can take ownership of
-    // an embedded searchBar when activated, which makes it disappear from this
-    // manually constrained layout on some iOS versions.
-    self.searchBar = [UISearchBar new];
-    self.searchBar.delegate = self;
-    self.searchBar.placeholder = LCASL(@"Search");
-    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchBar.backgroundColor = UIColor.clearColor;
-    [self.searchBar setBackgroundImage:[UIImage new]];
-    self.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
-    if (@available(iOS 13.0, *)) {
-        self.searchBar.searchTextField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        self.searchBar.searchTextField.layer.cornerRadius = 11.0;
-        self.searchBar.searchTextField.layer.cornerCurve = kCACornerCurveContinuous;
-        self.searchBar.searchTextField.clipsToBounds = YES;
-    }
-    [self.view addSubview:self.searchBar];
+    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    self.searchController.searchResultsUpdater = self;
+    self.searchController.obscuresBackgroundDuringPresentation = NO;
+    self.searchController.searchBar.placeholder = LCASL(@"Search");
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
+    self.definesPresentationContext = YES;
+    [self.view addSubview:self.searchController.searchBar];
 
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
@@ -828,9 +819,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [NSLayoutConstraint activateConstraints:@[
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
-        [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
-        [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:2],
+        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
         [self.tableView.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:4],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
@@ -1241,7 +1232,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @interface LCASAllAppsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
 @property (nonatomic, copy) NSDictionary *sourceData;
 @property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, strong) UISearchController *searchController;
+@property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UISegmentedControl *sortControl;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
@@ -1259,14 +1250,22 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.sortMode = 1;
     self.allEntries = @[];
     self.filteredEntries = @[];
-    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
-    self.searchController.searchResultsUpdater = self;
-    self.searchController.obscuresBackgroundDuringPresentation = NO;
-    self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.definesPresentationContext = YES;
-    [self.view addSubview:self.searchController.searchBar];
+    // Keep search embedded in the fixed header while the table scrolls below.
+    // A plain UISearchBar avoids UISearchController moving it during activation.
+    self.searchBar = [UISearchBar new];
+    self.searchBar.delegate = self;
+    self.searchBar.placeholder = LCASL(@"Search");
+    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchBar.backgroundColor = UIColor.clearColor;
+    [self.searchBar setBackgroundImage:[UIImage new]];
+    self.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
+    if (@available(iOS 13.0, *)) {
+        self.searchBar.searchTextField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        self.searchBar.searchTextField.layer.cornerRadius = 11.0;
+        self.searchBar.searchTextField.layer.cornerCurve = kCACornerCurveContinuous;
+        self.searchBar.searchTextField.clipsToBounds = YES;
+    }
+    [self.view addSubview:self.searchBar];
     self.sortControl = [[UISegmentedControl alloc] initWithItems:@[LCASL(@"SortName"), LCASL(@"SortUpdated")]];
     self.sortControl.translatesAutoresizingMaskIntoConstraints = NO;
     self.sortControl.selectedSegmentIndex = 1;
@@ -1287,9 +1286,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAllAppsRow"];
     [self.view addSubview:self.tableView];
     [NSLayoutConstraint activateConstraints:@[
-        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
-        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:2],
         [self.sortControl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [self.sortControl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [self.sortControl.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:4],
