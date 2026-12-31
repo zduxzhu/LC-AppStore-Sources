@@ -1391,9 +1391,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // floating appearance instead of creating a fixed full-width background.
     UISearchBar *sourceSearchBar = self.searchController.searchBar;
     sourceSearchBar.backgroundColor = UIColor.clearColor;
-    sourceSearchBar.isTranslucent = YES;
     [sourceSearchBar setBackgroundImage:[UIImage new]];
-    [sourceSearchBar setShadowImage:[UIImage new]];
     if (@available(iOS 13.0, *)) {
         UITextField *searchField = sourceSearchBar.searchTextField;
         searchField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
