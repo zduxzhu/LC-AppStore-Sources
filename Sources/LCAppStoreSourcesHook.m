@@ -118,8 +118,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
-            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"DownloadIPA":@"Download IPA", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"Downloading":@"Preparing IPA…", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"DownloadIPA":@"下载 IPA", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"Downloading":@"正在准备 IPA…", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -138,6 +138,40 @@ static NSDictionary *LCASLatestVersion(NSDictionary *app) {
         if ([first isKindOfClass:NSDictionary.class]) return first;
     }
     return app;
+}
+
+static NSDate *LCASVersionDate(NSDictionary *version) {
+    NSString *raw = LCASString(version[@"date"]) ?: LCASString(version[@"releaseDate"]) ?: LCASString(version[@"updatedDate"]);
+    if (!raw.length) return nil;
+    NSISO8601DateFormatter *formatter = [NSISO8601DateFormatter new];
+    formatter.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+    NSDate *date = [formatter dateFromString:raw];
+    if (!date) { formatter.formatOptions = NSISO8601DateFormatWithInternetDateTime; date = [formatter dateFromString:raw]; }
+    if (!date) {
+        NSDateFormatter *fallback = [NSDateFormatter new];
+        fallback.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+        fallback.dateFormat = @"yyyy-MM-dd";
+        date = [fallback dateFromString:raw];
+    }
+    return date;
+}
+static NSString *LCASFormattedVersionDate(NSDictionary *version) {
+    NSDate *date = LCASVersionDate(version);
+    if (!date) return nil;
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.locale = [NSLocale currentLocale];
+    formatter.dateStyle = NSDateFormatterMediumStyle;
+    formatter.timeStyle = NSDateFormatterNoStyle;
+    return [formatter stringFromDate:date];
+}
+static void LCASBeginIPAInstall(NSURL *downloadURL) {
+    if (!downloadURL) return;
+    Class helper = objc_getClass(@"LCUITweakHelper");
+    SEL selectTab = NSSelectorFromString(@"selectTab:");
+    if (helper && [helper respondsToSelector:selectTab]) ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@"url":downloadURL}];
+    });
 }
 
 static BOOL LCASIsWebURL(NSURL *url) {
@@ -309,6 +343,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSString *bundle = LCASString(self.app[@"bundleIdentifier"]) ?: @"";
     NSString *meta = bundle.length ? [NSString stringWithFormat:@"%@  ·  %@", version, bundle] : version;
     [stack addArrangedSubview:[self label:meta style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
+    NSString *updatedDate = LCASFormattedVersionDate(latest);
+    if (updatedDate.length) [stack addArrangedSubview:[self label:[NSString stringWithFormat:@"%@: %@", LCASL(@"Updated"), updatedDate] style:UIFontTextStyleFootnote color:UIColor.secondaryLabelColor]];
     NSMutableArray *facts = [NSMutableArray array];
     id sizeValue = latest[@"size"];
     if ([sizeValue respondsToSelector:@selector(longLongValue)] && [sizeValue longLongValue] > 0) {
@@ -362,6 +398,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             [shot.heightAnchor constraintEqualToConstant:390].active = YES;
             [images addArrangedSubview:shot];
             LCASLoadImage(shot, url, self.sourceURL, @"photo");
+            shot.userInteractionEnabled = YES;
+            UITapGestureRecognizer *shotTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openScreenshot:)];
+            [shot addGestureRecognizer:shotTap];
+            objc_setAssociatedObject(shotTap, @selector(openScreenshot:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
         }
         [gallery addSubview:images];
         images.translatesAutoresizingMaskIntoConstraints = NO;
@@ -375,8 +415,116 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [gallery.heightAnchor constraintEqualToConstant:390].active = YES;
         [stack addArrangedSubview:gallery];
     }
+    UIButton *download = [UIButton buttonWithType:UIButtonTypeSystem];
+    [download setTitle:LCASL(@"DownloadIPA") forState:UIControlStateNormal];
+    [download setImage:[UIImage systemImageNamed:@"arrow.down.to.line"] forState:UIControlStateNormal];
+    download.tintColor = UIColor.systemBlueColor;
+    [download addTarget:self action:@selector(downloadLatestIPA) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:download];
+    NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
+    if (versions.count > 1) {
+        [stack addArrangedSubview:[self label:LCASL(@"OlderVersions") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
+        for (NSUInteger index = 1; index < versions.count && index < 30; index++) {
+            id raw = versions[index];
+            if (![raw isKindOfClass:NSDictionary.class]) continue;
+            NSDictionary *oldVersion = raw;
+            NSString *oldName = LCASString(oldVersion[@"version"]) ?: @"?";
+            NSString *oldDate = LCASFormattedVersionDate(oldVersion) ?: @"";
+            UILabel *oldLabel = [self label:oldDate.length ? [NSString stringWithFormat:@"%@  ·  %@", oldName, oldDate] : oldName style:UIFontTextStyleSubheadline color:UIColor.labelColor];
+            UIButton *installOld = [UIButton buttonWithType:UIButtonTypeSystem];
+            [installOld setTitle:LCASL(@"InstallVersion") forState:UIControlStateNormal];
+            installOld.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+            [installOld addTarget:self action:@selector(oldVersionTapped:) forControlEvents:UIControlEventTouchUpInside];
+            objc_setAssociatedObject(installOld, @selector(oldVersionTapped:), oldVersion, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[oldLabel, installOld]];
+            row.axis = UILayoutConstraintAxisHorizontal;
+            row.alignment = UIStackViewAlignmentCenter;
+            row.distribution = UIStackViewDistributionEqualSpacing;
+            [stack addArrangedSubview:row];
+        }
+    }
 
 }
+- (void)openScreenshot:(UITapGestureRecognizer *)gesture {
+    NSString *url = objc_getAssociatedObject(gesture, @selector(openScreenshot:));
+    if (!url.length || !LCASResolveURL(url, self.sourceURL)) return;
+    UIViewController *viewer = [UIViewController new];
+    viewer.view.backgroundColor = UIColor.blackColor;
+    UIImageView *imageView = [UIImageView new];
+    imageView.translatesAutoresizingMaskIntoConstraints = NO;
+    imageView.contentMode = UIViewContentModeScaleAspectFit;
+    [viewer.view addSubview:imageView];
+    [NSLayoutConstraint activateConstraints:@[
+        [imageView.leadingAnchor constraintEqualToAnchor:viewer.view.leadingAnchor],
+        [imageView.trailingAnchor constraintEqualToAnchor:viewer.view.trailingAnchor],
+        [imageView.topAnchor constraintEqualToAnchor:viewer.view.topAnchor],
+        [imageView.bottomAnchor constraintEqualToAnchor:viewer.view.bottomAnchor]
+    ]];
+    LCASLoadImage(imageView, url, self.sourceURL, @"photo");
+    UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
+    close.translatesAutoresizingMaskIntoConstraints = NO;
+    [close setImage:[UIImage systemImageNamed:@"xmark.circle.fill"] forState:UIControlStateNormal];
+    close.tintColor = UIColor.whiteColor;
+    [viewer.view addSubview:close];
+    [NSLayoutConstraint activateConstraints:@[
+        [close.topAnchor constraintEqualToAnchor:viewer.view.safeAreaLayoutGuide.topAnchor constant:12],
+        [close.trailingAnchor constraintEqualToAnchor:viewer.view.trailingAnchor constant:-18],
+        [close.widthAnchor constraintEqualToConstant:40],
+        [close.heightAnchor constraintEqualToConstant:40]
+    ]];
+    [close addTarget:self action:@selector(closeScreenshotViewer) forControlEvents:UIControlEventTouchUpInside];
+    viewer.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:viewer animated:YES completion:nil];
+}
+- (void)closeScreenshotViewer { [self dismissViewControllerAnimated:YES completion:nil]; }
+- (void)downloadIPAForVersion:(NSDictionary *)version {
+    NSURL *url = LCASResolveURL(LCASString(version[@"downloadURL"]), self.sourceURL);
+    if (!url) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    UIAlertController *progress = [UIAlertController alertControllerWithTitle:LCASL(@"DownloadIPA") message:LCASL(@"Downloading") preferredStyle:UIAlertControllerStyleAlert];
+    [self presentViewController:progress animated:YES completion:nil];
+    [[NSURLSession sharedSession] downloadTaskWithURL:url completionHandler:^(NSURL *location, NSURLResponse *response, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [progress dismissViewControllerAnimated:YES completion:^{
+                if (error || !location || ![response isKindOfClass:NSHTTPURLResponse.class] || ((NSHTTPURLResponse *)response).statusCode < 200 || ((NSHTTPURLResponse *)response).statusCode >= 300) {
+                    UIAlertController *failed = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"NetworkFailure") preferredStyle:UIAlertControllerStyleAlert];
+                    [failed addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
+                    [self presentViewController:failed animated:YES completion:nil];
+                    return;
+                }
+                NSString *appName = LCASString(self.app[@"name"]) ?: @"App";
+                appName = [[appName componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"/:"]] componentsJoinedByString:@"_"];
+                NSString *versionName = LCASString(version[@"version"]) ?: @"latest";
+                NSURL *destination = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@.ipa", appName, versionName]]];
+                [[NSFileManager defaultManager] removeItemAtURL:destination error:nil];
+                NSError *moveError = nil;
+                [[NSFileManager defaultManager] moveItemAtURL:location toURL:destination error:&moveError];
+                if (moveError) return;
+                UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[destination] applicationActivities:nil];
+                if (share.popoverPresentationController) share.popoverPresentationController.sourceView = self.view;
+                [self presentViewController:share animated:YES completion:nil];
+            }];
+        });
+    }] resume];
+}
+- (void)installHistoricalVersion:(NSDictionary *)version {
+    NSURL *url = LCASResolveURL(LCASString(version[@"downloadURL"]), self.sourceURL);
+    if (!url) return;
+    UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"OlderVersions") message:[NSString stringWithFormat:@"%@ %@", LCASL(@"InstallVersion"), LCASString(version[@"version"]) ?: @""] preferredStyle:UIAlertControllerStyleAlert];
+    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"InstallVersion") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { LCASBeginIPAInstall(url); }]];
+    [self presentViewController:confirm animated:YES completion:nil];
+}
+- (void)oldVersionTapped:(UIButton *)sender {
+    NSDictionary *version = objc_getAssociatedObject(sender, @selector(oldVersionTapped:));
+    if ([version isKindOfClass:NSDictionary.class]) [self installHistoricalVersion:version];
+}
+- (void)downloadLatestIPA { [self downloadIPAForVersion:LCASLatestVersion(self.app)]; }
+
 - (void)installApp {
     NSDictionary *latest = LCASLatestVersion(self.app);
     NSString *download = LCASString(latest[@"downloadURL"]);
@@ -1062,6 +1210,153 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 @end
 
+@interface LCASAllAppsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchResultsUpdating>
+@property (nonatomic, copy) NSDictionary *sourceData;
+@property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) UISearchController *searchController;
+@property (nonatomic, strong) UISegmentedControl *sortControl;
+@property (nonatomic, copy) NSString *searchText;
+@property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
+@property (nonatomic, copy) NSArray<NSDictionary *> *filteredEntries;
+@property (nonatomic, assign) NSInteger sortMode;
+@end
+@implementation LCASAllAppsViewController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = LCASL(@"AllApps");
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.searchText = @"";
+    self.sortMode = 1;
+    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    self.searchController.searchResultsUpdater = self;
+    self.searchController.obscuresBackgroundDuringPresentation = NO;
+    self.searchController.searchBar.placeholder = LCASL(@"Search");
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
+    self.definesPresentationContext = YES;
+    [self.view addSubview:self.searchController.searchBar];
+    self.sortControl = [[UISegmentedControl alloc] initWithItems:@[LCASL(@"SortName"), LCASL(@"SortUpdated")]];
+    self.sortControl.translatesAutoresizingMaskIntoConstraints = NO;
+    self.sortControl.selectedSegmentIndex = 1;
+    [self.sortControl addTarget:self action:@selector(sortChanged:) forControlEvents:UIControlEventValueChanged];
+    [self.view addSubview:self.sortControl];
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.allowsSelection = NO;
+    self.tableView.directionalLockEnabled = YES;
+    self.tableView.alwaysBounceHorizontal = NO;
+    self.tableView.showsVerticalScrollIndicator = YES;
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 24, 0);
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
+    self.tableView.rowHeight = 92;
+    [self.tableView registerClass:LCASAppRowCell.class forCellReuseIdentifier:@"LCASAllAppsRow"];
+    [self.view addSubview:self.tableView];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.sortControl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.sortControl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.sortControl.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:6],
+        [self.sortControl.heightAnchor constraintEqualToConstant:32],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.sortControl.bottomAnchor constant:8],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
+    [self rebuildEntries];
+}
+- (void)rebuildEntries {
+    NSMutableArray *entries = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+    for (NSString *sourceURL in self.sourceData) {
+        NSDictionary *source = self.sourceData[sourceURL];
+        NSArray *apps = [source[@"apps"] isKindOfClass:NSArray.class] ? source[@"apps"] : @[];
+        for (id raw in apps) {
+            if (![raw isKindOfClass:NSDictionary.class]) continue;
+            NSDictionary *app = raw;
+            NSString *bundle = LCASString(app[@"bundleIdentifier"]);
+            NSString *identity = bundle.length ? bundle.lowercaseString : [NSString stringWithFormat:@"%@|%@", LCASString(app[@"name"]) ?: @"", sourceURL];
+            if ([seen containsObject:identity]) continue;
+            [seen addObject:identity];
+            NSDate *date = LCASVersionDate(LCASLatestVersion(app));
+            [entries addObject:@{@"app":app, @"url":sourceURL, @"date":date ?: [NSNull null]}];
+        }
+    }
+    self.allEntries = entries;
+    [self applyFilter];
+}
+- (void)sortChanged:(UISegmentedControl *)sender { self.sortMode = sender.selectedSegmentIndex; [self applyFilter]; }
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
+    self.searchText = searchController.searchBar.text ?: @"";
+    [self applyFilter];
+}
+- (void)applyFilter {
+    NSString *query = self.searchText.lowercaseString ?: @"";
+    NSMutableArray *result = [NSMutableArray array];
+    for (NSDictionary *entry in self.allEntries) {
+        NSDictionary *app = entry[@"app"];
+        NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@", LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"", LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
+        if (!query.length || [haystack containsString:query]) [result addObject:entry];
+    }
+    [result sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        if (self.sortMode == 0) return [(LCASString(a[@"app"][@"name"]) ?: @"") localizedCaseInsensitiveCompare:(LCASString(b[@"app"][@"name"]) ?: @"")];
+        id ad = a[@"date"], bd = b[@"date"];
+        if (ad == [NSNull null] && bd == [NSNull null]) return NSOrderedSame;
+        if (ad == [NSNull null]) return NSOrderedDescending;
+        if (bd == [NSNull null]) return NSOrderedAscending;
+        return [bd compare:ad];
+    }];
+    self.filteredEntries = result;
+    [self.tableView reloadData];
+    UILabel *empty = [UILabel new];
+    empty.text = self.allEntries.count ? LCASL(@"NoResults") : LCASL(@"NoApps");
+    empty.textColor = UIColor.secondaryLabelColor;
+    empty.textAlignment = NSTextAlignmentCenter;
+    empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    self.tableView.backgroundView = empty;
+    empty.hidden = result.count > 0;
+}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.filteredEntries.count; }
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    LCASAppRowCell *cell = [tableView dequeueReusableCellWithIdentifier:@"LCASAllAppsRow" forIndexPath:indexPath];
+    NSDictionary *entry = self.filteredEntries[indexPath.row];
+    NSDictionary *app = entry[@"app"];
+    NSString *url = entry[@"url"];
+    [cell configureWithApp:app sourceURL:url];
+    NSString *date = LCASFormattedVersionDate(LCASLatestVersion(app));
+    if (date.length) cell.metadataLabel.text = [NSString stringWithFormat:@"%@  ·  %@", LCASString(app[@"developerName"]) ?: @"", date];
+    UIRectCorner corners = self.filteredEntries.count == 1 ? UIRectCornerAllCorners :
+        (indexPath.row == 0 ? (UIRectCornerTopLeft | UIRectCornerTopRight) :
+        (indexPath.row == self.filteredEntries.count - 1 ? (UIRectCornerBottomLeft | UIRectCornerBottomRight) : 0));
+    cell.contentView.layer.cornerRadius = corners ? 18.0 : 0.0;
+    if (@available(iOS 11.0, *)) {
+        CACornerMask mask = 0;
+        if (corners & UIRectCornerTopLeft) mask |= kCALayerMinXMinYCorner;
+        if (corners & UIRectCornerTopRight) mask |= kCALayerMaxXMinYCorner;
+        if (corners & UIRectCornerBottomLeft) mask |= kCALayerMinXMaxYCorner;
+        if (corners & UIRectCornerBottomRight) mask |= kCALayerMaxXMaxYCorner;
+        cell.contentView.layer.maskedCorners = mask;
+    }
+    cell.separatorView.hidden = indexPath.row == self.filteredEntries.count - 1;
+    __weak typeof(self) weakSelf = self;
+    cell.openHandler = ^(NSDictionary *selected) {
+        LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
+        detail.app = selected;
+        detail.sourceURL = url;
+        [weakSelf.navigationController pushViewController:detail animated:YES];
+    };
+    cell.installHandler = ^(NSDictionary *selected) {
+        NSURL *downloadURL = LCASResolveURL(LCASString(LCASLatestVersion(selected)[@"downloadURL"]), url);
+        if (downloadURL) LCASBeginIPAInstall(downloadURL);
+    };
+    return cell;
+}
+@end
+
 @implementation LCAppStoreSourcesViewController
 
 - (void)viewDidLoad {
@@ -1540,6 +1835,11 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     controller.sourceData = [self.sourceData copy] ?: @{};
     [self.navigationController pushViewController:controller animated:YES];
 }
+- (void)openAllApps {
+    LCASAllAppsViewController *controller = [LCASAllAppsViewController new];
+    controller.sourceData = [self.sourceData copy] ?: @{};
+    [self.navigationController pushViewController:controller animated:YES];
+}
 - (void)refreshAll {
     if (self.sourceURLs.count == 0) {
         [self.refreshControl endRefreshing];
@@ -1707,6 +2007,53 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     ]];
     [updatesButton addTarget:self action:@selector(openAppUpdates) forControlEvents:UIControlEventTouchUpInside];
     [self.contentStack addArrangedSubview:updatesButton];
+    UIControl *allAppsButton = [UIControl new];
+    allAppsButton.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsButton.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    allAppsButton.layer.cornerRadius = 16.0;
+    allAppsButton.layer.cornerCurve = kCACornerCurveContinuous;
+    allAppsButton.accessibilityTraits = UIAccessibilityTraitButton;
+    allAppsButton.accessibilityLabel = LCASL(@"AllApps");
+    UIImageView *allAppsIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"square.grid.2x2.fill"]];
+    allAppsIcon.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsIcon.tintColor = UIColor.systemBlueColor;
+    UILabel *allAppsName = [UILabel new];
+    allAppsName.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsName.text = LCASL(@"AllApps");
+    allAppsName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    allAppsName.textColor = UIColor.labelColor;
+    UILabel *allAppsHint = [UILabel new];
+    allAppsHint.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsHint.text = LCASL(@"AllAppsHint");
+    allAppsHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    allAppsHint.textColor = UIColor.secondaryLabelColor;
+    UIImageView *allAppsChevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+    allAppsChevron.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsChevron.tintColor = UIColor.tertiaryLabelColor;
+    UIStackView *allAppsLabels = [[UIStackView alloc] initWithArrangedSubviews:@[allAppsName, allAppsHint]];
+    allAppsLabels.translatesAutoresizingMaskIntoConstraints = NO;
+    allAppsLabels.axis = UILayoutConstraintAxisVertical;
+    allAppsLabels.spacing = 4;
+    allAppsLabels.userInteractionEnabled = NO;
+    [allAppsButton addSubview:allAppsIcon];
+    [allAppsButton addSubview:allAppsLabels];
+    [allAppsButton addSubview:allAppsChevron];
+    [NSLayoutConstraint activateConstraints:@[
+        [allAppsIcon.leadingAnchor constraintEqualToAnchor:allAppsButton.leadingAnchor constant:16],
+        [allAppsIcon.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
+        [allAppsIcon.widthAnchor constraintEqualToConstant:30],
+        [allAppsIcon.heightAnchor constraintEqualToConstant:30],
+        [allAppsLabels.leadingAnchor constraintEqualToAnchor:allAppsIcon.trailingAnchor constant:12],
+        [allAppsLabels.trailingAnchor constraintLessThanOrEqualToAnchor:allAppsChevron.leadingAnchor constant:-10],
+        [allAppsLabels.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
+        [allAppsChevron.trailingAnchor constraintEqualToAnchor:allAppsButton.trailingAnchor constant:-16],
+        [allAppsChevron.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
+        [allAppsChevron.widthAnchor constraintEqualToConstant:10],
+        [allAppsChevron.heightAnchor constraintEqualToConstant:16],
+        [allAppsButton.heightAnchor constraintEqualToConstant:72]
+    ]];
+    [allAppsButton addTarget:self action:@selector(openAllApps) forControlEvents:UIControlEventTouchUpInside];
+    [self.contentStack addArrangedSubview:allAppsButton];
 
 
     NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
