@@ -1386,6 +1386,24 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshAll)]
     ];
 
+    // Keep the search field pinned above the independently scrolling source
+    // content. Its bar remains transparent so the field keeps the lightweight,
+    // floating appearance instead of creating a fixed full-width background.
+    UISearchBar *sourceSearchBar = self.searchController.searchBar;
+    sourceSearchBar.backgroundColor = UIColor.clearColor;
+    sourceSearchBar.isTranslucent = YES;
+    [sourceSearchBar setBackgroundImage:[UIImage new]];
+    [sourceSearchBar setShadowImage:[UIImage new]];
+    if (@available(iOS 13.0, *)) {
+        UITextField *searchField = sourceSearchBar.searchTextField;
+        searchField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        searchField.layer.cornerRadius = 11.0;
+        searchField.layer.cornerCurve = kCACornerCurveContinuous;
+        searchField.clipsToBounds = YES;
+        searchField.layer.borderWidth = 0.0;
+    }
+    [self.view addSubview:sourceSearchBar];
+
     self.scrollView = [UIScrollView new];
     self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
     self.scrollView.alwaysBounceVertical = YES;
@@ -1404,9 +1422,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self.scrollView addSubview:self.contentStack];
 
     [NSLayoutConstraint activateConstraints:@[
+        [sourceSearchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [sourceSearchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [sourceSearchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:2],
         [self.scrollView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.scrollView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.scrollView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.scrollView.topAnchor constraintEqualToAnchor:sourceSearchBar.bottomAnchor constant:4],
         [self.scrollView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
         [self.contentStack.leadingAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.leadingAnchor constant:16],
         [self.contentStack.trailingAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.trailingAnchor constant:-16],
@@ -1937,8 +1958,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.contentStack removeArrangedSubview:view];
         [view removeFromSuperview];
     }
-
-    [self.contentStack addArrangedSubview:self.searchController.searchBar];
 
     self.yourSourcesHeadingLabel = [UILabel new];
     self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
