@@ -119,8 +119,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"AllAppsCount":@"%lu apps", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"SortOptions":@"Sort Order", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
-            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"AllAppsCount":@"%lu 个应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"SortOptions":@"排序方式", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Installed":@"Installed", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"AllAppsCount":@"%lu apps", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"SortOptions":@"Sort Order", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Installed":@"已安装", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"AllAppsCount":@"%lu 个应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"SortOptions":@"排序方式", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -139,6 +139,38 @@ static NSDictionary *LCASLatestVersion(NSDictionary *app) {
         if ([first isKindOfClass:NSDictionary.class]) return first;
     }
     return app;
+}
+static NSDictionary<NSString *, NSString *> *LCASInstalledAppVersions(void) {
+    Class helper = objc_getClass("LCUITweakHelper");
+    NSMutableArray *models = [NSMutableArray array];
+    SEL appsSel = NSSelectorFromString(@"apps"), hiddenSel = NSSelectorFromString(@"hiddenApps");
+    if (helper && [helper respondsToSelector:appsSel]) {
+        id value = ((id (*)(id, SEL))objc_msgSend)(helper, appsSel);
+        if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
+    }
+    if (helper && [helper respondsToSelector:hiddenSel]) {
+        id value = ((id (*)(id, SEL))objc_msgSend)(helper, hiddenSel);
+        if ([value isKindOfClass:NSArray.class]) [models addObjectsFromArray:value];
+    }
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    SEL bundleSel = NSSelectorFromString(@"bundleIdentifier"), versionSel = NSSelectorFromString(@"version");
+    for (id model in models) {
+        if (![model respondsToSelector:bundleSel] || ![model respondsToSelector:versionSel]) continue;
+        NSString *bundle = LCASString(((id (*)(id, SEL))objc_msgSend)(model, bundleSel));
+        NSString *version = LCASString(((id (*)(id, SEL))objc_msgSend)(model, versionSel));
+        if (bundle.length && version.length) result[bundle.lowercaseString] = version;
+    }
+    return [result copy];
+}
+static NSString *LCASInstalledVersionForApp(NSDictionary *app, NSDictionary *installed) {
+    NSString *bundle = LCASString(app[@"bundleIdentifier"]);
+    if (!bundle.length) return LCASString(app[@"_installedVersion"]);
+    return LCASString(installed[bundle.lowercaseString]) ?: LCASString(app[@"_installedVersion"]);
+}
+static BOOL LCASAppHasUpdate(NSDictionary *app, NSDictionary *installed) {
+    NSString *local = LCASInstalledVersionForApp(app, installed);
+    NSString *remote = LCASString(LCASLatestVersion(app)[@"version"]);
+    return local.length && remote.length && [remote compare:local options:NSNumericSearch] == NSOrderedDescending;
 }
 
 static NSDate *LCASVersionDate(NSDictionary *version) {
@@ -263,6 +295,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSDictionary *app;
 @property (nonatomic, copy) NSString *sourceURL;
 @property (nonatomic, assign) BOOL isUpdate;
+@property (nonatomic, strong) UIButton *installButton;
 @end
 
 @implementation LCASAppDetailViewController
@@ -324,16 +357,15 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     // Keep GET beside the app identity at the top of the detail page,
     // rather than pinning it to the bottom edge of the screen.
     LCASAppDetailButton *install = [LCASAppDetailButton buttonWithType:UIButtonTypeSystem];
-    [install setTitle:LCASL(self.isUpdate ? @"Update" : @"Get") forState:UIControlStateNormal];
+    self.installButton = install;
     install.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    [install setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
     install.backgroundColor = UIColor.tertiarySystemFillColor;
     install.layer.cornerRadius = 15;
-    install.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(self.isUpdate ? @"Update" : @"Get"), LCASString(self.app[@"name"]) ?: @""];
     install.contentEdgeInsets = UIEdgeInsetsMake(7, 16, 7, 16);
-    [install.widthAnchor constraintEqualToConstant:62].active = YES;
+    [install.widthAnchor constraintGreaterThanOrEqualToConstant:62].active = YES;
     [install.heightAnchor constraintEqualToConstant:34].active = YES;
     [install addTarget:self action:@selector(installApp) forControlEvents:UIControlEventTouchUpInside];
+    [self updateInstallButtonState];
     [hero addArrangedSubview:install];
 
     [stack addArrangedSubview:hero];
@@ -543,7 +575,21 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     NSDictionary *version = objc_getAssociatedObject(sender, @selector(oldVersionTapped:));
     if ([version isKindOfClass:NSDictionary.class]) [self installHistoricalVersion:version];
 }
+- (void)updateInstallButtonState {
+    if (!self.installButton) return;
+    NSDictionary *installed = LCASInstalledAppVersions();
+    NSString *local = LCASInstalledVersionForApp(self.app, installed);
+    BOOL update = LCASAppHasUpdate(self.app, installed);
+    NSString *key = !local.length ? @"Get" : (update ? @"Update" : @"Installed");
+    [self.installButton setTitle:LCASL(key) forState:UIControlStateNormal];
+    self.installButton.enabled = !local.length || update;
+    [self.installButton setTitleColor:self.installButton.enabled ? UIColor.systemBlueColor : UIColor.secondaryLabelColor forState:UIControlStateNormal];
+    self.installButton.backgroundColor = self.installButton.enabled ? UIColor.tertiarySystemFillColor : UIColor.quaternarySystemFillColor;
+    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(key), LCASString(self.app[@"name"]) ?: @""];
+}
 - (void)installApp {
+    NSDictionary *installed = LCASInstalledAppVersions();
+    if (LCASInstalledVersionForApp(self.app, installed).length && !LCASAppHasUpdate(self.app, installed)) return;
     NSDictionary *latest = LCASLatestVersion(self.app);
     NSString *download = LCASString(latest[@"downloadURL"]);
     NSURL *downloadURL = LCASResolveURL(download, self.sourceURL);
@@ -728,8 +774,16 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.nameLabel.text = name;
     self.metadataLabel.text = version.length ? [NSString stringWithFormat:@"%@  ·  %@", developer, version] : developer;
     self.summaryLabel.text = LCASString(app[@"subtitle"]) ?: LCASString(app[@"localizedDescription"]) ?: LCASString(app[@"versionDescription"]) ?: @"";
+    NSDictionary *installed = LCASInstalledAppVersions();
+    NSString *localVersion = LCASInstalledVersionForApp(app, installed);
+    BOOL updateAvailable = LCASAppHasUpdate(app, installed);
+    NSString *buttonKey = !localVersion.length ? @"Get" : (updateAvailable ? @"Update" : @"Installed");
+    [self.installButton setTitle:LCASL(buttonKey) forState:UIControlStateNormal];
+    self.installButton.enabled = !localVersion.length || updateAvailable;
+    [self.installButton setTitleColor:self.installButton.enabled ? UIColor.systemBlueColor : UIColor.secondaryLabelColor forState:UIControlStateNormal];
+    self.installButton.backgroundColor = self.installButton.enabled ? UIColor.tertiarySystemFillColor : UIColor.quaternarySystemFillColor;
     self.openButton.accessibilityLabel = [NSString stringWithFormat:@"View %@", name];
-    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"Get %@", name];
+    self.installButton.accessibilityLabel = [NSString stringWithFormat:@"%@ %@", LCASL(buttonKey), name];
     LCASLoadImage(self.appIcon, LCASString(app[@"iconURL"]), sourceURL, @"app.fill");
 }
 - (void)openTapped { if (self.openHandler && self.app) self.openHandler(self.app); }
