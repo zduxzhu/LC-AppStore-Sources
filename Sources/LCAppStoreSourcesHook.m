@@ -1416,9 +1416,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         UIAction *nameAction = [UIAction actionWithTitle:LCASL(@"SortName")
             image:[UIImage systemImageNamed:@"textformat.abc"]
             identifier:nil
-            discoverabilityTitle:nil
-            attributes:(UIMenuElementAttributes)0
-            state:(self.sortMode == 0 ? UIMenuElementStateOn : UIMenuElementStateOff)
             handler:^(__kindof UIAction *action) {
                 weakSelf.sortMode = 0;
                 [weakSelf updateSortMenu];
@@ -1427,9 +1424,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         UIAction *updatedAction = [UIAction actionWithTitle:LCASL(@"SortUpdated")
             image:[UIImage systemImageNamed:@"clock"]
             identifier:nil
-            discoverabilityTitle:nil
-            attributes:(UIMenuElementAttributes)0
-            state:(self.sortMode == 1 ? UIMenuElementStateOn : UIMenuElementStateOff)
             handler:^(__kindof UIAction *action) {
                 weakSelf.sortMode = 1;
                 [weakSelf updateSortMenu];
