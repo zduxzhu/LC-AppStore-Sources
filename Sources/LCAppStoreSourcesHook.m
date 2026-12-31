@@ -11,6 +11,7 @@ typedef void (*LCRegisterTabBarItemIMP)(id, SEL, LCSourceViewControllerBuilder, 
 static LCRegisterTabBarItemIMP originalRegisterTabBarItem = NULL;
 static NSString * const LCASDefaultsKey = @"LCAltStoreSourceURLs";
 static NSString * const LCASCacheDirectory = @"AltStoreSourceCache";
+static NSString * const LCASSourceDataDidChangeNotification = @"LCASSourceDataDidChangeNotification";
 
 @interface LCASSourceCard : UIControl
 @property (nonatomic, strong) UIImageView *iconView;
@@ -118,8 +119,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"DownloadIPA":@"Download IPA", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"Downloading":@"Preparing IPA…", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
-            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"DownloadIPA":@"下载 IPA", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"Downloading":@"正在准备 IPA…", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"AllAppsCount":@"%lu apps", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"DownloadIPA":@"Download IPA", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"Downloading":@"Preparing IPA…", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"AllAppsCount":@"%lu 个应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"DownloadIPA":@"下载 IPA", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"Downloading":@"正在准备 IPA…", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -1291,6 +1292,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSDictionary *sourceData;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UILabel *countLabel;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
 @property (nonatomic, copy) NSArray<NSDictionary *> *filteredEntries;
@@ -1323,6 +1325,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         self.searchBar.searchTextField.clipsToBounds = YES;
     }
     [self.view addSubview:self.searchBar];
+    self.countLabel = [UILabel new];
+    self.countLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    self.countLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.countLabel.textColor = UIColor.secondaryLabelColor;
+    self.countLabel.text = [NSString stringWithFormat:LCASL(@"AllAppsCount"), (unsigned long)0];
+    [self.view addSubview:self.countLabel];
     [self updateSortMenu];
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1342,11 +1350,25 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.countLabel.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
+        [self.countLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-20],
+        [self.countLabel.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:2],
+        [self.countLabel.heightAnchor constraintGreaterThanOrEqualToConstant:20],
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:8],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.countLabel.bottomAnchor constant:4],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(sourceDataDidChange:) name:LCASSourceDataDidChangeNotification object:nil];
+    [self rebuildEntries];
+}
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:LCASSourceDataDidChangeNotification object:nil];
+}
+- (void)sourceDataDidChange:(NSNotification *)notification {
+    NSDictionary *updated = notification.userInfo[@"sourceData"];
+    if (![updated isKindOfClass:NSDictionary.class]) return;
+    self.sourceData = [updated copy];
     [self rebuildEntries];
 }
 - (void)rebuildEntries {
@@ -1374,6 +1396,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         dispatch_async(dispatch_get_main_queue(), ^{
             if (generation != self.processingGeneration) return;
             self.allEntries = [entries copy];
+            self.countLabel.text = [NSString stringWithFormat:LCASL(@"AllAppsCount"), (unsigned long)self.allEntries.count];
             self.isBuildingEntries = NO;
             [self applyFilter];
         });
@@ -1769,6 +1792,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
             [self.loadingURLs removeObject:url];
             if ([self.sourceURLs containsObject:url] && json) {
                 self.sourceData[url] = json;
+                [[NSNotificationCenter defaultCenter] postNotificationName:LCASSourceDataDidChangeNotification object:self userInfo:@{@"sourceData": [self.sourceData copy] ?: @{}}];
                 NSString *cachePath = [self cachePathForURL:url];
                 if (cachePath) [data writeToFile:cachePath options:NSDataWritingAtomic error:nil];
             }
