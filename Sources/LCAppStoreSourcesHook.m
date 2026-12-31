@@ -465,25 +465,77 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
 }
 - (void)openScreenshot:(UITapGestureRecognizer *)gesture {
-    NSString *url = objc_getAssociatedObject(gesture, @selector(openScreenshot:));
-    if (!url.length || !LCASResolveURL(url, self.sourceURL)) return;
+    id tappedValue = objc_getAssociatedObject(gesture, @selector(openScreenshot:));
+    NSString *tappedURL = LCASString(tappedValue);
+    if (!tappedURL.length || !LCASResolveURL(tappedURL, self.sourceURL)) return;
+
+    // Build the same validated screenshot sequence used by the detail-page gallery.
+    NSArray *rawScreenshots = [self.app[@"screenshotURLs"] isKindOfClass:NSArray.class] ? self.app[@"screenshotURLs"] : @[];
+    NSMutableArray<NSString *> *screenshots = [NSMutableArray array];
+    for (id value in rawScreenshots) {
+        NSString *candidate = LCASString(value);
+        if (candidate.length && LCASResolveURL(candidate, self.sourceURL) && screenshots.count < 12) {
+            [screenshots addObject:candidate];
+        }
+    }
+    if (screenshots.count == 0) return;
+    NSUInteger initialIndex = [screenshots indexOfObject:tappedURL];
+    if (initialIndex == NSNotFound) initialIndex = 0;
+
     UIViewController *viewer = [UIViewController new];
     viewer.view.backgroundColor = UIColor.blackColor;
-    UIImageView *imageView = [UIImageView new];
-    imageView.translatesAutoresizingMaskIntoConstraints = NO;
-    imageView.contentMode = UIViewContentModeScaleAspectFit;
-    [viewer.view addSubview:imageView];
+
+    UIScrollView *pager = [UIScrollView new];
+    pager.translatesAutoresizingMaskIntoConstraints = NO;
+    pager.pagingEnabled = YES;
+    pager.directionalLockEnabled = YES;
+    pager.alwaysBounceVertical = NO;
+    pager.alwaysBounceHorizontal = NO;
+    pager.showsHorizontalScrollIndicator = NO;
+    pager.showsVerticalScrollIndicator = NO;
+    pager.backgroundColor = UIColor.blackColor;
+    [viewer.view addSubview:pager];
+
+    UIStackView *pages = [UIStackView new];
+    pages.translatesAutoresizingMaskIntoConstraints = NO;
+    pages.axis = UILayoutConstraintAxisHorizontal;
+    pages.alignment = UIStackViewAlignmentFill;
+    pages.distribution = UIStackViewDistributionFill;
+    pages.spacing = 0;
+    [pager addSubview:pages];
+
     [NSLayoutConstraint activateConstraints:@[
-        [imageView.leadingAnchor constraintEqualToAnchor:viewer.view.leadingAnchor],
-        [imageView.trailingAnchor constraintEqualToAnchor:viewer.view.trailingAnchor],
-        [imageView.topAnchor constraintEqualToAnchor:viewer.view.topAnchor],
-        [imageView.bottomAnchor constraintEqualToAnchor:viewer.view.bottomAnchor]
+        [pager.leadingAnchor constraintEqualToAnchor:viewer.view.leadingAnchor],
+        [pager.trailingAnchor constraintEqualToAnchor:viewer.view.trailingAnchor],
+        [pager.topAnchor constraintEqualToAnchor:viewer.view.topAnchor],
+        [pager.bottomAnchor constraintEqualToAnchor:viewer.view.bottomAnchor],
+        [pages.leadingAnchor constraintEqualToAnchor:pager.contentLayoutGuide.leadingAnchor],
+        [pages.trailingAnchor constraintEqualToAnchor:pager.contentLayoutGuide.trailingAnchor],
+        [pages.topAnchor constraintEqualToAnchor:pager.contentLayoutGuide.topAnchor],
+        [pages.bottomAnchor constraintEqualToAnchor:pager.contentLayoutGuide.bottomAnchor],
+        [pages.heightAnchor constraintEqualToAnchor:pager.frameLayoutGuide.heightAnchor]
     ]];
-    LCASLoadImage(imageView, url, self.sourceURL, @"photo");
+
+    for (NSString *imageURL in screenshots) {
+        UIImageView *imageView = [UIImageView new];
+        imageView.translatesAutoresizingMaskIntoConstraints = NO;
+        imageView.backgroundColor = UIColor.blackColor;
+        imageView.contentMode = UIViewContentModeScaleAspectFit;
+        imageView.clipsToBounds = YES;
+        [pages addArrangedSubview:imageView];
+        [NSLayoutConstraint activateConstraints:@[
+            [imageView.widthAnchor constraintEqualToAnchor:pager.frameLayoutGuide.widthAnchor],
+            [imageView.heightAnchor constraintEqualToAnchor:pager.frameLayoutGuide.heightAnchor]
+        ]];
+        LCASLoadImage(imageView, imageURL, self.sourceURL, @"photo");
+    }
+
     UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
     close.translatesAutoresizingMaskIntoConstraints = NO;
     [close setImage:[UIImage systemImageNamed:@"xmark.circle.fill"] forState:UIControlStateNormal];
     close.tintColor = UIColor.whiteColor;
+    close.backgroundColor = [UIColor colorWithWhite:0 alpha:0.28];
+    close.layer.cornerRadius = 20;
     [viewer.view addSubview:close];
     [NSLayoutConstraint activateConstraints:@[
         [close.topAnchor constraintEqualToAnchor:viewer.view.safeAreaLayoutGuide.topAnchor constant:12],
@@ -492,8 +544,14 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [close.heightAnchor constraintEqualToConstant:40]
     ]];
     [close addTarget:self action:@selector(closeScreenshotViewer) forControlEvents:UIControlEventTouchUpInside];
+
     viewer.modalPresentationStyle = UIModalPresentationFullScreen;
-    [self presentViewController:viewer animated:YES completion:nil];
+    [self presentViewController:viewer animated:YES completion:^{
+        CGFloat pageWidth = CGRectGetWidth(pager.bounds);
+        if (pageWidth > 0) {
+            [pager setContentOffset:CGPointMake(pageWidth * initialIndex, 0) animated:NO];
+        }
+    }];
 }
 - (void)closeScreenshotViewer { [self dismissViewControllerAnimated:YES completion:nil]; }
 - (void)downloadIPAForVersion:(NSDictionary *)version {
