@@ -1292,7 +1292,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSDictionary *sourceData;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UISearchBar *searchBar;
-@property (nonatomic, strong) UILabel *countLabel;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
 @property (nonatomic, copy) NSArray<NSDictionary *> *filteredEntries;
