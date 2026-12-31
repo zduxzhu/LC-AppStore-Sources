@@ -1220,6 +1220,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSArray<NSDictionary *> *allEntries;
 @property (nonatomic, copy) NSArray<NSDictionary *> *filteredEntries;
 @property (nonatomic, assign) NSInteger sortMode;
+@property (nonatomic, assign) NSUInteger processingGeneration;
+@property (nonatomic, assign) BOOL isBuildingEntries;
 @end
 @implementation LCASAllAppsViewController
 - (void)viewDidLoad {
@@ -1228,6 +1230,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
     self.sortMode = 1;
+    self.allEntries = @[];
+    self.filteredEntries = @[];
     self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
@@ -1271,56 +1275,100 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [self rebuildEntries];
 }
 - (void)rebuildEntries {
-    NSMutableArray *entries = [NSMutableArray array];
-    NSMutableSet *seen = [NSMutableSet set];
-    NSArray<NSString *> *sourceURLs = [[self.sourceData allKeys] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
-    for (NSString *sourceURL in sourceURLs) {
-        NSDictionary *source = self.sourceData[sourceURL];
-        NSArray *apps = [source[@"apps"] isKindOfClass:NSArray.class] ? source[@"apps"] : @[];
-        for (id raw in apps) {
-            if (![raw isKindOfClass:NSDictionary.class]) continue;
-            NSDictionary *app = raw;
-            NSString *bundle = LCASString(app[@"bundleIdentifier"]);
-            NSString *identity = bundle.length ? bundle.lowercaseString : [NSString stringWithFormat:@"%@|%@", LCASString(app[@"name"]) ?: @"", sourceURL];
-            if ([seen containsObject:identity]) continue;
-            [seen addObject:identity];
-            NSDate *date = LCASVersionDate(LCASLatestVersion(app));
-            [entries addObject:@{@"app":app, @"url":sourceURL, @"date":date ?: [NSNull null]}];
+    self.isBuildingEntries = YES;
+    NSUInteger generation = ++self.processingGeneration;
+    NSDictionary *sourceSnapshot = [self.sourceData copy] ?: @{};
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSMutableArray *entries = [NSMutableArray array];
+        NSMutableSet *seen = [NSMutableSet set];
+        NSArray<NSString *> *sourceURLs = [[sourceSnapshot allKeys] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+        for (NSString *sourceURL in sourceURLs) {
+            NSDictionary *source = [sourceSnapshot[sourceURL] isKindOfClass:NSDictionary.class] ? sourceSnapshot[sourceURL] : @{};
+            NSArray *apps = [source[@"apps"] isKindOfClass:NSArray.class] ? source[@"apps"] : @[];
+            for (id raw in apps) {
+                if (![raw isKindOfClass:NSDictionary.class]) continue;
+                NSDictionary *app = raw;
+                NSString *bundle = LCASString(app[@"bundleIdentifier"]);
+                NSString *identity = bundle.length ? bundle.lowercaseString : [NSString stringWithFormat:@"%@|%@", LCASString(app[@"name"]) ?: @"", sourceURL];
+                if ([seen containsObject:identity]) continue;
+                [seen addObject:identity];
+                NSDate *date = LCASVersionDate(LCASLatestVersion(app));
+                [entries addObject:@{@"app":app, @"url":sourceURL, @"date":date ?: [NSNull null]}];
+            }
         }
-    }
-    self.allEntries = entries;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != self.processingGeneration) return;
+            self.allEntries = [entries copy];
+            self.isBuildingEntries = NO;
+            [self applyFilter];
+        });
+    });
+}
+- (void)sortChanged:(UISegmentedControl *)sender {
+    self.sortMode = sender.selectedSegmentIndex;
     [self applyFilter];
 }
-- (void)sortChanged:(UISegmentedControl *)sender { self.sortMode = sender.selectedSegmentIndex; [self applyFilter]; }
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
     self.searchText = searchController.searchBar.text ?: @"";
-    [self applyFilter];
+    if (!self.isBuildingEntries) [self applyFilter];
 }
 - (void)applyFilter {
-    NSString *query = self.searchText.lowercaseString ?: @"";
-    NSMutableArray *result = [NSMutableArray array];
-    for (NSDictionary *entry in self.allEntries) {
-        NSDictionary *app = entry[@"app"];
-        NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@", LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"", LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
-        if (!query.length || [haystack containsString:query]) [result addObject:entry];
-    }
-    [result sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-        if (self.sortMode == 0) return [(LCASString(a[@"app"][@"name"]) ?: @"") localizedCaseInsensitiveCompare:(LCASString(b[@"app"][@"name"]) ?: @"")];
-        id ad = a[@"date"], bd = b[@"date"];
-        if (ad == [NSNull null] && bd == [NSNull null]) return NSOrderedSame;
-        if (ad == [NSNull null]) return NSOrderedDescending;
-        if (bd == [NSNull null]) return NSOrderedAscending;
-        return [bd compare:ad];
-    }];
-    self.filteredEntries = result;
-    [self.tableView reloadData];
-    UILabel *empty = [UILabel new];
-    empty.text = self.allEntries.count ? LCASL(@"NoResults") : LCASL(@"NoApps");
-    empty.textColor = UIColor.secondaryLabelColor;
-    empty.textAlignment = NSTextAlignmentCenter;
-    empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    self.tableView.backgroundView = empty;
-    empty.hidden = result.count > 0;
+    if (self.isBuildingEntries) return;
+    NSUInteger generation = ++self.processingGeneration;
+    NSArray<NSDictionary *> *entries = [self.allEntries copy] ?: @[];
+    NSString *query = [self.searchText.lowercaseString copy] ?: @"";
+    NSInteger sortMode = self.sortMode;
+    // Debounce rapid keystrokes before doing a full scan of a potentially large catalogue.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation != self.processingGeneration) return;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSMutableArray *result = [NSMutableArray array];
+            for (NSDictionary *entry in entries) {
+                NSDictionary *app = entry[@"app"];
+                NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@",
+                    LCASString(app[@"name"]) ?: @"",
+                    LCASString(app[@"developerName"]) ?: @"",
+                    LCASString(app[@"bundleIdentifier"]) ?: @"",
+                    LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
+                if (!query.length || [haystack containsString:query]) [result addObject:entry];
+            }
+            [result sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                NSString *nameA = LCASString(a[@"app"][@"name"]) ?: @"";
+                NSString *nameB = LCASString(b[@"app"][@"name"]) ?: @"";
+                NSComparisonResult comparison = NSOrderedSame;
+                if (sortMode == 0) {
+                    comparison = [nameA localizedCaseInsensitiveCompare:nameB];
+                } else {
+                    id dateA = a[@"date"], dateB = b[@"date"];
+                    if (dateA != [NSNull null] && dateB != [NSNull null]) comparison = [dateB compare:dateA];
+                    else if (dateA == [NSNull null] && dateB != [NSNull null]) comparison = NSOrderedDescending;
+                    else if (dateA != [NSNull null] && dateB == [NSNull null]) comparison = NSOrderedAscending;
+                }
+                // Deterministic tie-breakers prevent rows from jumping between refreshes.
+                if (comparison == NSOrderedSame) comparison = [nameA localizedCaseInsensitiveCompare:nameB];
+                if (comparison == NSOrderedSame) {
+                    NSString *bundleA = LCASString(a[@"app"][@"bundleIdentifier"]) ?: @"";
+                    NSString *bundleB = LCASString(b[@"app"][@"bundleIdentifier"]) ?: @"";
+                    comparison = [bundleA localizedCaseInsensitiveCompare:bundleB];
+                }
+                if (comparison == NSOrderedSame) comparison = [LCASString(a[@"url"]) compare:LCASString(b[@"url"]) options:NSLiteralSearch];
+                return comparison;
+            }];
+            NSArray *filtered = [result copy];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (generation != self.processingGeneration) return;
+                self.filteredEntries = filtered;
+                [self.tableView reloadData];
+                UILabel *empty = [UILabel new];
+                empty.text = self.allEntries.count ? LCASL(@"NoResults") : LCASL(@"NoApps");
+                empty.textColor = UIColor.secondaryLabelColor;
+                empty.textAlignment = NSTextAlignmentCenter;
+                empty.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+                self.tableView.backgroundView = empty;
+                empty.hidden = filtered.count > 0;
+            });
+        });
+    });
 }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.filteredEntries.count; }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1356,871 +1404,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         if (downloadURL) LCASBeginIPAInstall(downloadURL);
     };
     return cell;
-}
-@end
-
-@implementation LCAppStoreSourcesViewController
-
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    // The large in-content heading is the only title at the top. The compact
-    // navigation title appears only after that heading scrolls away.
-    self.title = @"";
-    self.navigationItem.title = @"";
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
-    self.searchText = @"";
-    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
-    self.searchController.searchResultsUpdater = self;
-    self.searchController.obscuresBackgroundDuringPresentation = NO;
-    self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.definesPresentationContext = YES;
-    self.sourceURLs = [NSMutableArray array];
-    self.sourceData = [NSMutableDictionary dictionary];
-    self.loadingURLs = [NSMutableSet set];
-
-    self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addSource)],
-        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshAll)]
-    ];
-
-    // Keep the search field pinned above the independently scrolling source
-    // content. Its bar remains transparent so the field keeps the lightweight,
-    // floating appearance instead of creating a fixed full-width background.
-    UISearchBar *sourceSearchBar = self.searchController.searchBar;
-    sourceSearchBar.backgroundColor = UIColor.clearColor;
-    [sourceSearchBar setBackgroundImage:[UIImage new]];
-    if (@available(iOS 13.0, *)) {
-        UITextField *searchField = sourceSearchBar.searchTextField;
-        searchField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        searchField.layer.cornerRadius = 11.0;
-        searchField.layer.cornerCurve = kCACornerCurveContinuous;
-        searchField.clipsToBounds = YES;
-        searchField.layer.borderWidth = 0.0;
-    }
-    [self.view addSubview:sourceSearchBar];
-
-    self.scrollView = [UIScrollView new];
-    self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
-    self.scrollView.alwaysBounceVertical = YES;
-    // The Sources home page is vertically scrollable. Locking its dominant
-    // axis prevents horizontal drift from competing with source-card swipes.
-    self.scrollView.directionalLockEnabled = YES;
-    self.scrollView.alwaysBounceHorizontal = NO;
-    self.scrollView.showsHorizontalScrollIndicator = NO;
-    self.scrollView.delegate = self;
-    [self.view addSubview:self.scrollView];
-
-    self.contentStack = [UIStackView new];
-    self.contentStack.translatesAutoresizingMaskIntoConstraints = NO;
-    self.contentStack.axis = UILayoutConstraintAxisVertical;
-    self.contentStack.spacing = 14;
-    [self.scrollView addSubview:self.contentStack];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [sourceSearchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
-        [sourceSearchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
-        [sourceSearchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:2],
-        [self.scrollView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.scrollView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.scrollView.topAnchor constraintEqualToAnchor:sourceSearchBar.bottomAnchor constant:4],
-        [self.scrollView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [self.contentStack.leadingAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.leadingAnchor constant:16],
-        [self.contentStack.trailingAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.trailingAnchor constant:-16],
-        [self.contentStack.topAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.topAnchor constant:18],
-        [self.contentStack.bottomAnchor constraintEqualToAnchor:self.scrollView.contentLayoutGuide.bottomAnchor constant:-24],
-        [self.contentStack.widthAnchor constraintEqualToAnchor:self.scrollView.frameLayoutGuide.widthAnchor constant:-32]
-    ]];
-
-    self.refreshControl = [UIRefreshControl new];
-    [self.refreshControl addTarget:self action:@selector(refreshAll) forControlEvents:UIControlEventValueChanged];
-    self.scrollView.refreshControl = self.refreshControl;
-
-    [self loadStoredSources];
-    [self renderSources];
-    for (NSString *url in self.sourceURLs) {
-        [self loadSource:url forceRefresh:NO];
-    }
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-    [super viewWillAppear:animated];
-    [self loadStoredSources];
-    for (NSString *url in self.sourceURLs) {
-        if (!self.sourceData[url] && ![self.loadingURLs containsObject:url]) [self loadSource:url forceRefresh:NO];
-    }
-    [self renderSources];
-}
-
-- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
-    self.searchText = searchController.searchBar.text ?: @"";
-    [self renderSources];
-}
-
-- (void)loadStoredSources {
-    NSArray *stored = [[NSUserDefaults standardUserDefaults] arrayForKey:LCASDefaultsKey];
-    if ([stored isKindOfClass:NSArray.class]) {
-        for (id value in stored) {
-            if (![value isKindOfClass:NSString.class]) continue;
-            NSString *candidate = [(NSString *)value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-            NSURL *validatedURL = LCASResolveURL(candidate, nil);
-            NSString *normalized = validatedURL.absoluteString;
-            if (normalized.length && ![self.sourceURLs containsObject:normalized]) [self.sourceURLs addObject:normalized];
-        }
-    }
-    for (NSString *url in self.sourceURLs) {
-        NSDictionary *cached = [self cachedSourceForURL:url];
-        if ([cached isKindOfClass:NSDictionary.class]) self.sourceData[url] = cached;
-    }
-    // Persist only validated URLs so malformed legacy entries are not retried at every launch.
-    [self persistSources];
-}
-
-- (void)persistSources {
-    if (![self.sourceURLs isKindOfClass:NSMutableArray.class]) return;
-    [[NSUserDefaults standardUserDefaults] setObject:[self.sourceURLs copy] forKey:LCASDefaultsKey];
-}
-
-- (NSString *)cachePathForURL:(NSString *)url {
-    if (![url isKindOfClass:NSString.class] || url.length == 0) return nil;
-    NSData *input = [url dataUsingEncoding:NSUTF8StringEncoding];
-    if (!input.length || input.length > UINT32_MAX) return nil;
-    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(input.bytes, (CC_LONG)input.length, digest);
-    NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
-    for (NSUInteger i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [hex appendFormat:@"%02x", digest[i]];
-    NSURL *caches = [[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
-    if (!caches) return nil;
-    NSURL *directory = [caches URLByAppendingPathComponent:LCASCacheDirectory isDirectory:YES];
-    NSError *directoryError = nil;
-    if (![[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:&directoryError] && directoryError) {
-        NSLog(@"[LC-AppStore-Sources] cache directory creation failed: %@", directoryError.localizedDescription);
-        return nil;
-    }
-    return [[directory URLByAppendingPathComponent:[hex stringByAppendingString:@".json"]] path];
-}
-
-- (NSDictionary *)cachedSourceForURL:(NSString *)url {
-    NSString *path = [self cachePathForURL:url];
-    if (!path) return nil;
-    NSData *data = [NSData dataWithContentsOfFile:path];
-    if (!data.length || data.length > 20 * 1024 * 1024) return nil;
-    if (!data) return nil;
-    @try {
-        id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-        return [object isKindOfClass:NSDictionary.class] ? object : nil;
-    } @catch (NSException *exception) {
-        NSLog(@"[LC-AppStore-Sources] cached source JSON exception: %@", exception.reason);
-        return nil;
-    }
-}
-
-- (void)loadSource:(NSString *)url forceRefresh:(BOOL)force {
-    if (![url isKindOfClass:NSString.class] || url.length == 0 ||
-        ![self.loadingURLs isKindOfClass:NSMutableSet.class] ||
-        ![self.sourceURLs containsObject:url]) return;
-    if ([self.loadingURLs containsObject:url]) return;
-    if (!force && self.sourceData[url]) [self renderSources];
-
-    NSURL *sourceURL = LCASResolveURL(url, nil);
-    if (!sourceURL) {
-        NSLog(@"[LC-AppStore-Sources] refusing invalid source URL");
-        return;
-    }
-    [self.loadingURLs addObject:url];
-    [self renderSources];
-
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:sourceURL
-        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:25.0];
-    request.HTTPMethod = @"GET";
-    __weak typeof(self) weakSelf = self;
-    NSURLSessionDownloadTask *task = [[NSURLSession sharedSession] downloadTaskWithRequest:request
-        completionHandler:^(NSURL *location, NSURLResponse *response, NSError *error) {
-        NSDictionary *json = nil;
-        NSData *data = nil;
-        NSString *failure = error.localizedDescription;
-        BOOL validHTTPResponse = [response isKindOfClass:NSHTTPURLResponse.class];
-        NSInteger status = validHTTPResponse ? ((NSHTTPURLResponse *)response).statusCode : 0;
-        if (!error && !validHTTPResponse) failure = @"Unexpected response type";
-        if (!error && validHTTPResponse && (status < 200 || status >= 300))
-            failure = [NSString stringWithFormat:@"HTTP %ld", (long)status];
-
-        if (!error && validHTTPResponse && status >= 200 && status < 300 && location) {
-            NSError *attributesError = nil;
-            NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:location.path error:&attributesError];
-            unsigned long long fileSize = [attributes[NSFileSize] unsignedLongLongValue];
-            long long expectedSize = response.expectedContentLength;
-            if (expectedSize > 20 * 1024 * 1024 || fileSize > 20ULL * 1024ULL * 1024ULL) {
-                failure = @"Source JSON exceeds 20 MB";
-            } else if (attributesError || fileSize == 0) {
-                failure = attributesError.localizedDescription ?: @"Empty source response";
-            } else {
-                NSError *readError = nil;
-                data = [NSData dataWithContentsOfURL:location options:NSDataReadingMappedIfSafe error:&readError];
-                if (!data) failure = readError.localizedDescription ?: @"Unable to read source response";
-                else {
-                    @try {
-                        NSError *parseError = nil;
-                        id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:&parseError];
-                        if ([object isKindOfClass:NSDictionary.class] &&
-                            [object[@"name"] isKindOfClass:NSString.class] &&
-                            [object[@"name"] length] > 0) {
-                            json = object;
-                        } else {
-                            failure = parseError.localizedDescription ?: @"Invalid source JSON";
-                        }
-                    } @catch (NSException *exception) {
-                        failure = exception.reason ?: @"Source JSON parsing exception";
-                    }
-                }
-            }
-        }
-
-        dispatch_async(dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self) return;
-            [self.loadingURLs removeObject:url];
-            if ([self.sourceURLs containsObject:url] && json) {
-                self.sourceData[url] = json;
-                NSString *cachePath = [self cachePathForURL:url];
-                if (cachePath) [data writeToFile:cachePath options:NSDataWritingAtomic error:nil];
-            }
-            [self renderSources];
-            if (failure && !self.sourceData[url] && [self.sourceURLs containsObject:url]) {
-                NSLog(@"[LC-AppStore-Sources] source load failed %@: %@", url, failure);
-            }
-            if (self.loadingURLs.count == 0) [self.refreshControl endRefreshing];
-        });
-    }];
-    [task resume];
-}
-
-
-- (UIView *)sourceRowForCard:(LCASSourceCard *)card url:(NSString *)url {
-    UIView *container = [UIView new];
-    container.translatesAutoresizingMaskIntoConstraints = NO;
-    container.clipsToBounds = YES;
-    container.layer.cornerRadius = 0.0;
-    container.layer.cornerCurve = kCACornerCurveContinuous;
-    UIButton *update = [UIButton buttonWithType:UIButtonTypeSystem];
-    [update setTitle:LCASL(@"Update") forState:UIControlStateNormal];
-    update.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    [update setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    update.backgroundColor = UIColor.systemBlueColor;
-    update.translatesAutoresizingMaskIntoConstraints = NO;
-    [update addTarget:self action:@selector(refreshSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(update, @selector(refreshSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    UIButton *remove = [UIButton buttonWithType:UIButtonTypeSystem];
-    [remove setTitle:LCASL(@"Delete") forState:UIControlStateNormal];
-    remove.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    [remove setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    remove.backgroundColor = UIColor.systemRedColor;
-    remove.translatesAutoresizingMaskIntoConstraints = NO;
-    [remove addTarget:self action:@selector(deleteSwipeSource:) forControlEvents:UIControlEventTouchUpInside];
-    objc_setAssociatedObject(remove, @selector(deleteSwipeSource:), url, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.layer.cornerRadius = 0.0;
-    card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.layer.borderWidth = 0.0;
-    card.clipsToBounds = YES;
-    if ([self.openSwipeSourceURL isEqualToString:url]) {
-        card.transform = CGAffineTransformMakeTranslation(-136, 0);
-        if (@available(iOS 11.0, *)) card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner;
-    } else if (@available(iOS 11.0, *)) {
-        card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
-    }
-    [container addSubview:update];
-    [container addSubview:remove];
-    [container addSubview:card];
-    UIView *divider = [UIView new];
-    divider.translatesAutoresizingMaskIntoConstraints = NO;
-    divider.backgroundColor = UIColor.separatorColor;
-    [container addSubview:divider];
-    objc_setAssociatedObject(container, @selector(sourceRowForCard:url:), divider, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    [NSLayoutConstraint activateConstraints:@[
-        [container.heightAnchor constraintEqualToConstant:84],
-        [update.trailingAnchor constraintEqualToAnchor:remove.leadingAnchor],
-        [update.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [update.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [update.widthAnchor constraintEqualToConstant:68],
-        [remove.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [remove.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [remove.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [remove.widthAnchor constraintEqualToConstant:68],
-        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [card.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [divider.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
-        [divider.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
-        [divider.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [divider.heightAnchor constraintEqualToConstant:0.5]
-    ]];
-    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleSourceCardPan:)];
-    pan.delegate = self;
-    pan.minimumNumberOfTouches = 1;
-    pan.maximumNumberOfTouches = 1;
-    // Once a horizontal swipe is recognized, cancel the card's pending tap.
-    // A normal tap never recognizes this pan and still opens the source.
-    pan.cancelsTouchesInView = YES;
-    [card addGestureRecognizer:pan];
-    objc_setAssociatedObject(pan, @selector(handleSourceCardPan:), container, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    return container;
-}
-- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
-    if (![gestureRecognizer isKindOfClass:UIPanGestureRecognizer.class]) return YES;
-    UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
-    if (![pan.view isKindOfClass:LCASSourceCard.class]) return YES;
-
-    CGPoint velocity = [pan velocityInView:pan.view];
-    CGFloat horizontal = fabs(velocity.x);
-    CGFloat vertical = fabs(velocity.y);
-    if (horizontal <= vertical * 1.25) return NO;
-
-    // Explicitly invalidate the UIControl tap as soon as a horizontal drag
-    // wins. UIGestureRecognizer cancellation alone is not sufficient on all
-    // UIKit touch-arbitration paths (notably a right swipe on a closed card).
-    if ([pan.view isKindOfClass:LCASSourceCard.class]) {
-        ((LCASSourceCard *)pan.view).suppressNextTap = YES;
-    }
-
-    // Recognize horizontal pans in BOTH directions. A rightward swipe on a
-    // closed card must still be consumed by this recognizer; otherwise UIKit
-    // can interpret the end of that swipe as the card button's tap and push
-    // the source detail page. The pan handler clamps a closed card at zero,
-    // so right swipes remain visually inert while never triggering a tap.
-    // On an open card, the same rightward pan closes the revealed menu.
-    return YES;
-}
-
-- (void)handleSourceCardPan:(UIPanGestureRecognizer *)pan {
-    UIView *container = objc_getAssociatedObject(pan, @selector(handleSourceCardPan:));
-    UIView *card = pan.view;
-    if (!container || !card) return;
-    if (pan.state == UIGestureRecognizerStateBegan) {
-        if (self.activeSwipeCard && self.activeSwipeCard != card) {
-            LCASSourceCard *previous = self.activeSwipeCard;
-            [UIView animateWithDuration:0.18 animations:^{ previous.transform = CGAffineTransformIdentity; }];
-        }
-        self.activeSwipeCard = (LCASSourceCard *)card;
-        CGFloat startOffset = card.transform.tx;
-        objc_setAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey, @(startOffset), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (startOffset < -1.0) self.openSwipeSourceURL = ((LCASSourceCard *)card).sourceURL;
-    }
-    CGFloat startOffset = [objc_getAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey) doubleValue];
-    CGFloat translation = [pan translationInView:container].x;
-    CGFloat proposedOffset = MIN(0, MAX(-136, startOffset + translation));
-    if (pan.state == UIGestureRecognizerStateChanged) {
-        card.transform = CGAffineTransformMakeTranslation(proposedOffset, 0);
-        if (@available(iOS 11.0, *)) {
-            card.layer.maskedCorners = proposedOffset < -1.0
-                ? (kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner)
-                : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
-        }
-    } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
-        // Base the snap decision on the card's original position plus this
-        // gesture. A left swipe on an already-open card must keep it open;
-        // only a rightward gesture should move it back toward zero.
-        CGFloat projectedOffset = proposedOffset + [pan velocityInView:container].x * 0.12;
-        CGFloat offset = projectedOffset < -68.0 ? -136.0 : 0.0;
-        self.openSwipeSourceURL = offset ? ((LCASSourceCard *)card).sourceURL : nil;
-        if (@available(iOS 11.0, *)) {
-            card.layer.maskedCorners = offset
-                ? (kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner)
-                : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner);
-        }
-        if (!offset) self.activeSwipeCard = nil;
-        [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-            card.transform = CGAffineTransformMakeTranslation(offset, 0);
-        } completion:nil];
-        objc_setAssociatedObject(pan, &LCASSwipeStartOffsetAssociationKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-}
-- (void)refreshSwipeSource:(UIButton *)sender {
-    NSString *url = objc_getAssociatedObject(sender, @selector(refreshSwipeSource:));
-    if (url.length) [self loadSource:url forceRefresh:YES];
-}
-- (void)deleteSwipeSource:(UIButton *)sender {
-    NSString *url = objc_getAssociatedObject(sender, @selector(deleteSwipeSource:));
-    if (!url.length) return;
-    NSString *name = LCASString(self.sourceData[url][@"name"]) ?: url;
-    UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:name preferredStyle:UIAlertControllerStyleAlert];
-    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-    [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
-    [self presentViewController:confirm animated:YES completion:nil];
-}
-
-- (void)sourceCardTapped:(LCASSourceCard *)card {
-    if (![card isKindOfClass:LCASSourceCard.class]) return;
-    if (card.suppressNextTap) {
-        card.suppressNextTap = NO;
-        return;
-    }
-    if (card.transform.tx < -1.0) {
-        self.openSwipeSourceURL = nil;
-        if (self.activeSwipeCard == card) self.activeSwipeCard = nil;
-        if (@available(iOS 11.0, *)) card.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
-        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ card.transform = CGAffineTransformIdentity; } completion:nil];
-        return;
-    }
-    [self openSource:card];
-}
-
-- (void)openSource:(LCASSourceCard *)card {
-    self.openSwipeSourceURL = nil;
-    self.activeSwipeCard = nil;
-    NSString *url = card.sourceURL;
-    if (!url.length) return;
-    LCASSourceDetailViewController *detail = [LCASSourceDetailViewController new];
-    detail.sourceURL = url;
-    detail.source = self.sourceData[url] ?: @{@"name": card.nameLabel.text ?: @"Source", @"apps": @[]};
-    detail.searchText = self.searchText ?: @"";
-    __weak typeof(self) weakSelf = self;
-    detail.refreshHandler = ^{ [weakSelf loadSource:url forceRefresh:YES]; };
-    detail.removeHandler = ^{ [weakSelf removeSource:url]; };
-    [self.navigationController pushViewController:detail animated:YES];
-}
-
-
-- (void)openAppFromSearch:(NSDictionary *)context {
-    if (![context isKindOfClass:NSDictionary.class] || ![context[@"app"] isKindOfClass:NSDictionary.class]) return;
-    LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
-    detail.app = context[@"app"];
-    detail.sourceURL = context[@"url"];
-    [self.navigationController pushViewController:detail animated:YES];
-}
-- (void)installSearchApp:(UIButton *)sender {
-    if (![sender isKindOfClass:UIButton.class]) return;
-    NSDictionary *context = objc_getAssociatedObject(sender, @selector(installSearchApp:));
-    if (![context isKindOfClass:NSDictionary.class] || ![context[@"app"] isKindOfClass:NSDictionary.class]) return;
-    NSDictionary *app = context[@"app"];
-    NSString *sourceURL = context[@"url"];
-    NSDictionary *latest = LCASLatestVersion(app);
-    NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), sourceURL);
-    if (!downloadURL) {
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
-        return;
-    }
-    Class helper = objc_getClass(@"LCUITweakHelper");
-    SEL selectTab = NSSelectorFromString(@"selectTab:");
-    if (helper && [helper respondsToSelector:selectTab]) ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
-    });
-}
-- (UIView *)searchAppRow:(NSDictionary *)app sourceURL:(NSString *)url {
-    // Reuse the exact row component used by the source-detail list so both
-    // entry points stay visually and behaviorally identical.
-    LCASAppRowCell *cell = [[LCASAppRowCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-    cell.translatesAutoresizingMaskIntoConstraints = NO;
-    [cell configureWithApp:app sourceURL:url];
-    [cell.heightAnchor constraintEqualToConstant:92.0].active = YES;
-
-    __weak typeof(self) weakSelf = self;
-    cell.openHandler = ^(NSDictionary *selectedApp) {
-        LCASAppDetailViewController *detail = [LCASAppDetailViewController new];
-        detail.app = selectedApp;
-        detail.sourceURL = url;
-        [weakSelf.navigationController pushViewController:detail animated:YES];
-    };
-    cell.installHandler = ^(NSDictionary *selectedApp) {
-        NSDictionary *latest = LCASLatestVersion(selectedApp);
-        NSURL *downloadURL = LCASResolveURL(LCASString(latest[@"downloadURL"]), url);
-        if (!downloadURL) {
-            UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"InvalidDownload") preferredStyle:UIAlertControllerStyleAlert];
-            [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
-            [weakSelf presentViewController:alert animated:YES completion:nil];
-            return;
-        }
-        Class helper = objc_getClass("LCUITweakHelper");
-        SEL selectTab = NSSelectorFromString(@"selectTab:");
-        if (helper && [helper respondsToSelector:selectTab]) {
-            ((BOOL (*)(id, SEL, id))objc_msgSend)(helper, selectTab, @"apps");
-        }
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            [[NSNotificationCenter defaultCenter] postNotificationName:@"InstallAppNotification" object:@{@ "url": downloadURL}];
-        });
-    };
-    return cell;
-}
-- (void)openSearchAppRow:(UIControl *)sender {
-    [self openAppFromSearch:objc_getAssociatedObject(sender, @selector(openSearchAppRow:))];
-}
-
-- (void)openAppUpdates {
-    LCASAppUpdatesViewController *controller = [LCASAppUpdatesViewController new];
-    controller.sourceData = [self.sourceData copy] ?: @{};
-    [self.navigationController pushViewController:controller animated:YES];
-}
-- (void)openAllApps {
-    LCASAllAppsViewController *controller = [LCASAllAppsViewController new];
-    controller.sourceData = [self.sourceData copy] ?: @{};
-    [self.navigationController pushViewController:controller animated:YES];
-}
-- (void)refreshAll {
-    if (self.sourceURLs.count == 0) {
-        [self.refreshControl endRefreshing];
-        [self renderSources];
-        return;
-    }
-    for (NSString *url in self.sourceURLs) [self loadSource:url forceRefresh:YES];
-}
-
-- (void)addSource {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:LCASL(@"AddSource") message:LCASL(@"AddMessage") preferredStyle:UIAlertControllerStyleAlert];
-    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = @"https://example.com/source.json";
-        field.keyboardType = UIKeyboardTypeURL;
-        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-        field.autocorrectionType = UITextAutocorrectionTypeNo;
-    }];
-    __weak typeof(self) weakSelf = self;
-    [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:LCASL(@"Add") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        NSString *value = [alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if (!value.length) return;
-        if (![value containsString:@"://"]) value = [@"https://" stringByAppendingString:value];
-        NSURL *url = LCASResolveURL(value, nil);
-        if (!url) {
-            UIAlertController *invalid = [UIAlertController alertControllerWithTitle:LCASL(@"Unavailable") message:LCASL(@"AddMessage") preferredStyle:UIAlertControllerStyleAlert];
-            [invalid addAction:[UIAlertAction actionWithTitle:LCASL(@"OK") style:UIAlertActionStyleDefault handler:nil]];
-            [weakSelf presentViewController:invalid animated:YES completion:nil];
-            return;
-        }
-        if (!weakSelf) return;
-        NSString *normalized = url.absoluteString;
-        if ([weakSelf.sourceURLs containsObject:normalized]) return;
-        [weakSelf.sourceURLs addObject:normalized];
-        [weakSelf persistSources];
-        [weakSelf renderSources];
-        [weakSelf loadSource:normalized forceRefresh:YES];
-    }]];
-    [self presentViewController:alert animated:YES completion:nil];
-}
-
-- (void)removeSource:(NSString *)url {
-    if (![url isKindOfClass:NSString.class] || url.length == 0 || !self.sourceURLs) return;
-    [self.sourceURLs removeObject:url];
-    [self.sourceData removeObjectForKey:url];
-    [self persistSources];
-    NSString *cachePath = [self cachePathForURL:url];
-    if (cachePath.length) [[NSFileManager defaultManager] removeItemAtPath:cachePath error:nil];
-    self.openSwipeSourceURL = nil;
-    self.activeSwipeCard = nil;
-    [self renderSources];
-}
-
-- (void)showActionsForSource:(NSString *)url {
-    NSDictionary *source = self.sourceData[url];
-    NSString *name = LCASString(source[@"name"]) ?: url;
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:name message:url preferredStyle:UIAlertControllerStyleActionSheet];
-    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Update") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [self loadSource:url forceRefresh:YES]; }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"RemoveSource") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
-        UIAlertController *confirm = [UIAlertController alertControllerWithTitle:LCASL(@"ConfirmDelete") message:name preferredStyle:UIAlertControllerStyleAlert];
-        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-        [confirm addAction:[UIAlertAction actionWithTitle:LCASL(@"Remove") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) { [self removeSource:url]; }]];
-        [self presentViewController:confirm animated:YES completion:nil];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-    if (sheet.popoverPresentationController) {
-        sheet.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItems.firstObject;
-    }
-    [self presentViewController:sheet animated:YES completion:nil];
-}
-
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
-    if (scrollView != self.scrollView || !self.yourSourcesHeadingLabel) return;
-    // Show the compact title only after the in-content heading has moved
-    // above the navigation bar boundary. Hide it again when scrolling up.
-    CGRect headingRect = [self.yourSourcesHeadingLabel convertRect:self.yourSourcesHeadingLabel.bounds toView:self.view];
-    // Handoff at the navigation bar title line. Once the in-content heading
-    // reaches that vertical position, hide it and show the compact title.
-    // Reverse the handoff when the user scrolls back toward the top.
-    UINavigationBar *navigationBar = self.navigationController.navigationBar;
-    CGFloat titleLineY = CGRectGetMidY([navigationBar convertRect:navigationBar.bounds toView:self.view]);
-    BOOL headingReachedTitleLine = CGRectGetMidY(headingRect) <= titleLineY;
-    self.yourSourcesHeadingLabel.alpha = headingReachedTitleLine ? 0.0 : 1.0;
-    NSString *desiredTitle = headingReachedTitleLine ? LCASL(@"YourSources") : @"";
-    if (![self.navigationItem.title isEqualToString:desiredTitle]) {
-        self.navigationItem.title = desiredTitle;
-    }
-}
-
-- (void)renderSources {
-    if (!self.contentStack || !self.sourceURLs || !self.sourceData) return;
-    for (UIView *view in self.contentStack.arrangedSubviews) {
-        [self.contentStack removeArrangedSubview:view];
-        [view removeFromSuperview];
-    }
-
-    self.yourSourcesHeadingLabel = [UILabel new];
-    self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
-    UIFont *largeTitleFont = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
-    self.yourSourcesHeadingLabel.font = [UIFont systemFontOfSize:largeTitleFont.pointSize weight:UIFontWeightBold];
-    self.yourSourcesHeadingLabel.textColor = UIColor.labelColor;
-    [self.contentStack addArrangedSubview:self.yourSourcesHeadingLabel];
-
-    UILabel *description = [UILabel new];
-    description.text = LCASL(@"Intro");
-    description.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    description.textColor = UIColor.secondaryLabelColor;
-    [self.contentStack addArrangedSubview:description];
-
-    self.summaryLabel = [UILabel new];
-    self.summaryLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    self.summaryLabel.textColor = UIColor.tertiaryLabelColor;
-    self.summaryLabel.text = [NSString stringWithFormat:@"%@ · %lu", LCASL(@"Sources"), (unsigned long)self.sourceURLs.count];
-
-    [self.contentStack addArrangedSubview:self.summaryLabel];
-    UIControl *updatesButton = [UIControl new];
-    updatesButton.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesButton.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    updatesButton.layer.cornerRadius = 16.0;
-    updatesButton.layer.cornerCurve = kCACornerCurveContinuous;
-    updatesButton.accessibilityTraits = UIAccessibilityTraitButton;
-    updatesButton.accessibilityLabel = LCASL(@"AppUpdates");
-    UIImageView *updatesIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.down.circle.fill"]];
-    updatesIcon.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesIcon.tintColor = UIColor.systemBlueColor;
-    updatesIcon.contentMode = UIViewContentModeScaleAspectFit;
-    UILabel *updatesName = [UILabel new];
-    updatesName.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesName.text = LCASL(@"AppUpdates");
-    updatesName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    updatesName.textColor = UIColor.labelColor;
-    UILabel *updatesHint = [UILabel new];
-    updatesHint.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesHint.text = LCASL(@"AppUpdatesHint");
-    updatesHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    updatesHint.textColor = UIColor.secondaryLabelColor;
-    UIImageView *updatesChevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    updatesChevron.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesChevron.tintColor = UIColor.tertiaryLabelColor;
-    UIStackView *updatesLabels = [[UIStackView alloc] initWithArrangedSubviews:@[updatesName, updatesHint]];
-    updatesLabels.translatesAutoresizingMaskIntoConstraints = NO;
-    updatesLabels.axis = UILayoutConstraintAxisVertical;
-    updatesLabels.spacing = 4;
-    updatesLabels.userInteractionEnabled = NO;
-    updatesIcon.userInteractionEnabled = NO;
-    updatesChevron.userInteractionEnabled = NO;
-    [updatesButton addSubview:updatesIcon];
-    [updatesButton addSubview:updatesLabels];
-    [updatesButton addSubview:updatesChevron];
-    [NSLayoutConstraint activateConstraints:@[
-        [updatesIcon.leadingAnchor constraintEqualToAnchor:updatesButton.leadingAnchor constant:16],
-        [updatesIcon.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
-        [updatesIcon.widthAnchor constraintEqualToConstant:30],
-        [updatesIcon.heightAnchor constraintEqualToConstant:30],
-        [updatesLabels.leadingAnchor constraintEqualToAnchor:updatesIcon.trailingAnchor constant:12],
-        [updatesLabels.trailingAnchor constraintLessThanOrEqualToAnchor:updatesChevron.leadingAnchor constant:-10],
-        [updatesLabels.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
-        [updatesChevron.trailingAnchor constraintEqualToAnchor:updatesButton.trailingAnchor constant:-16],
-        [updatesChevron.centerYAnchor constraintEqualToAnchor:updatesButton.centerYAnchor],
-        [updatesChevron.widthAnchor constraintEqualToConstant:10],
-        [updatesChevron.heightAnchor constraintEqualToConstant:16],
-        [updatesButton.heightAnchor constraintEqualToConstant:72]
-    ]];
-    [updatesButton addTarget:self action:@selector(openAppUpdates) forControlEvents:UIControlEventTouchUpInside];
-    [self.contentStack addArrangedSubview:updatesButton];
-    UIControl *allAppsButton = [UIControl new];
-    allAppsButton.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsButton.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    allAppsButton.layer.cornerRadius = 16.0;
-    allAppsButton.layer.cornerCurve = kCACornerCurveContinuous;
-    allAppsButton.accessibilityTraits = UIAccessibilityTraitButton;
-    allAppsButton.accessibilityLabel = LCASL(@"AllApps");
-    UIImageView *allAppsIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"square.grid.2x2.fill"]];
-    allAppsIcon.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsIcon.tintColor = UIColor.systemBlueColor;
-    UILabel *allAppsName = [UILabel new];
-    allAppsName.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsName.text = LCASL(@"AllApps");
-    allAppsName.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    allAppsName.textColor = UIColor.labelColor;
-    UILabel *allAppsHint = [UILabel new];
-    allAppsHint.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsHint.text = LCASL(@"AllAppsHint");
-    allAppsHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    allAppsHint.textColor = UIColor.secondaryLabelColor;
-    UIImageView *allAppsChevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    allAppsChevron.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsChevron.tintColor = UIColor.tertiaryLabelColor;
-    UIStackView *allAppsLabels = [[UIStackView alloc] initWithArrangedSubviews:@[allAppsName, allAppsHint]];
-    allAppsLabels.translatesAutoresizingMaskIntoConstraints = NO;
-    allAppsLabels.axis = UILayoutConstraintAxisVertical;
-    allAppsLabels.spacing = 4;
-    allAppsLabels.userInteractionEnabled = NO;
-    [allAppsButton addSubview:allAppsIcon];
-    [allAppsButton addSubview:allAppsLabels];
-    [allAppsButton addSubview:allAppsChevron];
-    [NSLayoutConstraint activateConstraints:@[
-        [allAppsIcon.leadingAnchor constraintEqualToAnchor:allAppsButton.leadingAnchor constant:16],
-        [allAppsIcon.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
-        [allAppsIcon.widthAnchor constraintEqualToConstant:30],
-        [allAppsIcon.heightAnchor constraintEqualToConstant:30],
-        [allAppsLabels.leadingAnchor constraintEqualToAnchor:allAppsIcon.trailingAnchor constant:12],
-        [allAppsLabels.trailingAnchor constraintLessThanOrEqualToAnchor:allAppsChevron.leadingAnchor constant:-10],
-        [allAppsLabels.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
-        [allAppsChevron.trailingAnchor constraintEqualToAnchor:allAppsButton.trailingAnchor constant:-16],
-        [allAppsChevron.centerYAnchor constraintEqualToAnchor:allAppsButton.centerYAnchor],
-        [allAppsChevron.widthAnchor constraintEqualToConstant:10],
-        [allAppsChevron.heightAnchor constraintEqualToConstant:16],
-        [allAppsButton.heightAnchor constraintEqualToConstant:72]
-    ]];
-    [allAppsButton addTarget:self action:@selector(openAllApps) forControlEvents:UIControlEventTouchUpInside];
-    [self.contentStack addArrangedSubview:allAppsButton];
-
-
-    NSString *query = [self.searchText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString ?: @"";
-    NSMutableArray *sourceMatches = [NSMutableArray array];
-    NSMutableArray *appMatches = [NSMutableArray array];
-
-    for (NSString *url in self.sourceURLs) {
-        NSDictionary *data = self.sourceData[url] ?: @{};
-        NSString *name = LCASString(data[@"name"]) ?: ([NSURL URLWithString:url].host ?: url);
-        NSString *sourceSubtitle = LCASString(data[@"subtitle"]) ?: @"";
-        NSString *sourceDescription = LCASString(data[@"description"]) ?: @"";
-        BOOL sourceMatch = !query.length || [name.lowercaseString containsString:query] ||
-            [url.lowercaseString containsString:query] ||
-            [sourceSubtitle.lowercaseString containsString:query] ||
-            [sourceDescription.lowercaseString containsString:query];
-        if (sourceMatch) [sourceMatches addObject:@{@"url":url, @"data":data, @"name":name}];
-
-        // The home page is a source browser. Do not enumerate or render every app
-        // until the user enters a search query.
-        if (query.length && appMatches.count < 40) {
-            NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
-            for (NSDictionary *app in apps) {
-                if (![app isKindOfClass:NSDictionary.class]) continue;
-                NSString *haystack = [[NSString stringWithFormat:@"%@ %@ %@ %@",
-                    LCASString(app[@"name"]) ?: @"", LCASString(app[@"developerName"]) ?: @"",
-                    LCASString(app[@"bundleIdentifier"]) ?: @"", LCASString(app[@"subtitle"]) ?: @""] lowercaseString];
-                if ([haystack containsString:query]) {
-                    [appMatches addObject:@{@"app":app, @"url":url}];
-                    if (appMatches.count >= 40) break;
-                }
-            }
-        }
-    }
-
-    if (self.sourceURLs.count == 0) {
-        UIView *empty = [UIView new];
-        empty.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        empty.layer.cornerRadius = 20;
-        UIImageView *symbol = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"shippingbox"]];
-        symbol.tintColor = UIColor.secondaryLabelColor;
-        symbol.translatesAutoresizingMaskIntoConstraints = NO;
-        UILabel *title = [UILabel new];
-        title.text = LCASL(@"NoSources");
-        title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-        title.textAlignment = NSTextAlignmentCenter;
-        UILabel *detail = [UILabel new];
-        detail.text = LCASL(@"AddHint");
-        detail.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-        detail.textColor = UIColor.secondaryLabelColor;
-        detail.textAlignment = NSTextAlignmentCenter;
-        UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[symbol, title, detail]];
-        stack.axis = UILayoutConstraintAxisVertical;
-        stack.alignment = UIStackViewAlignmentCenter;
-        stack.spacing = 10;
-        stack.translatesAutoresizingMaskIntoConstraints = NO;
-        [empty addSubview:stack];
-        [NSLayoutConstraint activateConstraints:@[
-            [symbol.widthAnchor constraintEqualToConstant:36], [symbol.heightAnchor constraintEqualToConstant:36],
-            [stack.centerXAnchor constraintEqualToAnchor:empty.centerXAnchor],
-            [stack.centerYAnchor constraintEqualToAnchor:empty.centerYAnchor],
-            [empty.heightAnchor constraintEqualToConstant:190]
-        ]];
-        [self.contentStack addArrangedSubview:empty];
-        return;
-    }
-
-    if (sourceMatches.count) {
-        UILabel *section = [UILabel new];
-        section.text = LCASL(@"Sources");
-        section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
-        [self.contentStack addArrangedSubview:section];
-        UIStackView *sourceGroup = [UIStackView new];
-        sourceGroup.axis = UILayoutConstraintAxisVertical;
-        sourceGroup.spacing = 0;
-        sourceGroup.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        sourceGroup.layer.cornerRadius = 18.0;
-        sourceGroup.layer.cornerCurve = kCACornerCurveContinuous;
-        sourceGroup.clipsToBounds = YES;
-        for (NSUInteger i = 0; i < sourceMatches.count; i++) {
-            NSDictionary *entry = sourceMatches[i];
-            NSString *url = entry[@"url"];
-            NSDictionary *data = entry[@"data"];
-            NSArray *apps = [data[@"apps"] isKindOfClass:NSArray.class] ? data[@"apps"] : @[];
-            LCASSourceCard *card = [LCASSourceCard new];
-            card.sourceURL = url;
-            card.accessibilityTraits = UIAccessibilityTraitButton;
-            card.accessibilityLabel = [NSString stringWithFormat:@"%@, %lu apps", entry[@"name"], (unsigned long)apps.count];
-            [card addTarget:self action:@selector(sourceCardTapped:) forControlEvents:UIControlEventTouchUpInside];
-            card.nameLabel.text = entry[@"name"];
-            card.subtitleLabel.text = LCASString(data[@"subtitle"]) ?: LCASString(data[@"description"]) ?: url;
-            card.metaLabel.text = [NSString stringWithFormat:LCASL(@"AppCount"), (unsigned long)apps.count];
-            if ([self.loadingURLs containsObject:url]) [card.spinner startAnimating];
-            LCASLoadImage(card.iconView, LCASString(data[@"iconURL"]), url, @"shippingbox");
-            UIView *row = [self sourceRowForCard:card url:url];
-            UIView *divider = objc_getAssociatedObject(row, @selector(sourceRowForCard:url:));
-            if (i == sourceMatches.count - 1) divider.hidden = YES;
-            [sourceGroup addArrangedSubview:row];
-        }
-        [self.contentStack addArrangedSubview:sourceGroup];
-    }
-
-    if (appMatches.count) {
-        UILabel *section = [UILabel new];
-        section.text = LCASL(@"Apps");
-        section.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
-        [self.contentStack addArrangedSubview:section];
-        UIStackView *appGroup = [UIStackView new];
-        appGroup.axis = UILayoutConstraintAxisVertical;
-        appGroup.spacing = 0;
-        appGroup.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        appGroup.layer.cornerRadius = 18.0;
-        appGroup.layer.cornerCurve = kCACornerCurveContinuous;
-        appGroup.clipsToBounds = YES;
-        for (NSUInteger i = 0; i < appMatches.count; i++) {
-            NSDictionary *entry = appMatches[i];
-            LCASAppRowCell *cell = (LCASAppRowCell *)[self searchAppRow:entry[@"app"] sourceURL:entry[@"url"]];
-            // The search page's contentStack already supplies the same 16pt
-            // page gutter as the source detail table. Do not inset the row a
-            // second time, or search results become visibly narrower.
-            cell.rowHorizontalInset = 0.0;
-            UIRectCorner corners = 0;
-            if (appMatches.count == 1) corners = UIRectCornerAllCorners;
-            else if (i == 0) corners = UIRectCornerTopLeft | UIRectCornerTopRight;
-            else if (i == appMatches.count - 1) corners = UIRectCornerBottomLeft | UIRectCornerBottomRight;
-            cell.contentView.layer.cornerRadius = corners ? 18.0 : 0.0;
-            if (@available(iOS 11.0, *)) {
-                CACornerMask mask = 0;
-                if (corners & UIRectCornerTopLeft) mask |= kCALayerMinXMinYCorner;
-                if (corners & UIRectCornerTopRight) mask |= kCALayerMaxXMinYCorner;
-                if (corners & UIRectCornerBottomLeft) mask |= kCALayerMinXMaxYCorner;
-                if (corners & UIRectCornerBottomRight) mask |= kCALayerMaxXMaxYCorner;
-                cell.contentView.layer.maskedCorners = mask;
-            }
-            cell.separatorView.hidden = (i == appMatches.count - 1);
-            [appGroup addArrangedSubview:cell];
-        }
-        [self.contentStack addArrangedSubview:appGroup];
-    }
-
-    if (query.length && sourceMatches.count == 0 && appMatches.count == 0) {
-        UILabel *emptySearch = [UILabel new];
-        emptySearch.text = LCASL(@"NoResults");
-        emptySearch.textColor = UIColor.secondaryLabelColor;
-        emptySearch.textAlignment = NSTextAlignmentCenter;
-        emptySearch.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-        emptySearch.numberOfLines = 0;
-        [self.contentStack addArrangedSubview:emptySearch];
-    }
 }
 @end
 
