@@ -606,9 +606,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
     self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.navigationItem.searchController = self.searchController;
-    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
     self.definesPresentationContext = YES;
+    [self.view addSubview:self.searchController.searchBar];
 
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
@@ -651,7 +652,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [NSLayoutConstraint activateConstraints:@[
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:4],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     self.tableHeader = [self buildSourceHeader];
@@ -896,9 +900,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
     self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.navigationItem.searchController = self.searchController;
-    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
     self.definesPresentationContext = YES;
+    [self.view addSubview:self.searchController.searchBar];
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
     self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -919,7 +924,10 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [NSLayoutConstraint activateConstraints:@[
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:4],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     [self rebuildUpdates];
@@ -1069,8 +1077,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.searchController.searchResultsUpdater = self;
     self.searchController.obscuresBackgroundDuringPresentation = NO;
     self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.navigationItem.searchController = self.searchController;
-    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
     self.definesPresentationContext = YES;
     self.sourceURLs = [NSMutableArray array];
     self.sourceData = [NSMutableDictionary dictionary];
@@ -1627,6 +1635,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.contentStack removeArrangedSubview:view];
         [view removeFromSuperview];
     }
+
+    [self.contentStack addArrangedSubview:self.searchController.searchBar];
 
     self.yourSourcesHeadingLabel = [UILabel new];
     self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
