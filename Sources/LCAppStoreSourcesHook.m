@@ -336,6 +336,12 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [hero addArrangedSubview:install];
 
     [stack addArrangedSubview:hero];
+    UIButton *download = [UIButton buttonWithType:UIButtonTypeSystem];
+    [download setTitle:LCASL(@"DownloadIPA") forState:UIControlStateNormal];
+    [download setImage:[UIImage systemImageNamed:@"arrow.down.to.line"] forState:UIControlStateNormal];
+    download.tintColor = UIColor.systemBlueColor;
+    [download addTarget:self action:@selector(downloadLatestIPA) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:download];
     LCASLoadImage(icon, LCASString(self.app[@"iconURL"]), self.sourceURL, @"app.fill");
 
     NSDictionary *latest = LCASLatestVersion(self.app);
@@ -415,12 +421,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [gallery.heightAnchor constraintEqualToConstant:390].active = YES;
         [stack addArrangedSubview:gallery];
     }
-    UIButton *download = [UIButton buttonWithType:UIButtonTypeSystem];
-    [download setTitle:LCASL(@"DownloadIPA") forState:UIControlStateNormal];
-    [download setImage:[UIImage systemImageNamed:@"arrow.down.to.line"] forState:UIControlStateNormal];
-    download.tintColor = UIColor.systemBlueColor;
-    [download addTarget:self action:@selector(downloadLatestIPA) forControlEvents:UIControlEventTouchUpInside];
-    [stack addArrangedSubview:download];
+
     NSArray *versions = [self.app[@"versions"] isKindOfClass:NSArray.class] ? self.app[@"versions"] : @[];
     if (versions.count > 1) {
         [stack addArrangedSubview:[self label:LCASL(@"OlderVersions") style:UIFontTextStyleTitle3 color:UIColor.labelColor]];
@@ -1272,7 +1273,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 - (void)rebuildEntries {
     NSMutableArray *entries = [NSMutableArray array];
     NSMutableSet *seen = [NSMutableSet set];
-    for (NSString *sourceURL in self.sourceData) {
+    NSArray<NSString *> *sourceURLs = [[self.sourceData allKeys] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
+    for (NSString *sourceURL in sourceURLs) {
         NSDictionary *source = self.sourceData[sourceURL];
         NSArray *apps = [source[@"apps"] isKindOfClass:NSArray.class] ? source[@"apps"] : @[];
         for (id raw in apps) {
