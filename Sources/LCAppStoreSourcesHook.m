@@ -337,9 +337,27 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
     [stack addArrangedSubview:hero];
     UIButton *download = [UIButton buttonWithType:UIButtonTypeSystem];
-    [download setTitle:LCASL(@"DownloadIPA") forState:UIControlStateNormal];
-    [download setImage:[UIImage systemImageNamed:@"arrow.down.to.line"] forState:UIControlStateNormal];
-    download.tintColor = UIColor.systemBlueColor;
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *configuration = [UIButtonConfiguration grayButtonConfiguration];
+        configuration.title = LCASL(@"DownloadIPA");
+        configuration.image = [UIImage systemImageNamed:@"arrow.down.to.line"];
+        configuration.imagePlacement = NSDirectionalRectEdgeLeading;
+        configuration.imagePadding = 9.0;
+        configuration.contentInsets = NSDirectionalEdgeInsetsMake(12, 16, 12, 16);
+        configuration.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+        configuration.baseForegroundColor = UIColor.systemBlueColor;
+        configuration.baseBackgroundColor = UIColor.tertiarySystemFillColor;
+        download.configuration = configuration;
+    } else {
+        [download setTitle:LCASL(@"DownloadIPA") forState:UIControlStateNormal];
+        [download setImage:[UIImage systemImageNamed:@"arrow.down.to.line"] forState:UIControlStateNormal];
+        [download setTitleColor:UIColor.systemBlueColor forState:UIControlStateNormal];
+        download.tintColor = UIColor.systemBlueColor;
+        download.backgroundColor = UIColor.tertiarySystemFillColor;
+        download.layer.cornerRadius = 12.0;
+        download.contentEdgeInsets = UIEdgeInsetsMake(12, 16, 12, 16);
+        download.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    }
     [download addTarget:self action:@selector(downloadLatestIPA) forControlEvents:UIControlEventTouchUpInside];
     [stack addArrangedSubview:download];
     LCASLoadImage(icon, LCASString(self.app[@"iconURL"]), self.sourceURL, @"app.fill");
@@ -725,7 +743,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, copy) void (^refreshHandler)(void);
 @property (nonatomic, copy) void (^removeHandler)(void);
-@property (nonatomic, strong) UISearchController *searchController;
+@property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSArray<NSDictionary *> *allApps;
 @property (nonatomic, strong) NSArray<NSDictionary *> *filteredApps;
@@ -751,14 +769,23 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.filteredApps = self.allApps;
     self.visibleApps = [self.filteredApps subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)30, self.filteredApps.count))];
 
-    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
-    self.searchController.searchResultsUpdater = self;
-    self.searchController.obscuresBackgroundDuringPresentation = NO;
-    self.searchController.searchBar.placeholder = LCASL(@"Search");
-    self.searchController.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchController.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
-    self.definesPresentationContext = YES;
-    [self.view addSubview:self.searchController.searchBar];
+    // Use a standalone search bar. UISearchController can take ownership of
+    // an embedded searchBar when activated, which makes it disappear from this
+    // manually constrained layout on some iOS versions.
+    self.searchBar = [UISearchBar new];
+    self.searchBar.delegate = self;
+    self.searchBar.placeholder = LCASL(@"Search");
+    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchBar.backgroundColor = UIColor.clearColor;
+    [self.searchBar setBackgroundImage:[UIImage new]];
+    self.searchBar.translatesAutoresizingMaskIntoConstraints = NO;
+    if (@available(iOS 13.0, *)) {
+        self.searchBar.searchTextField.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        self.searchBar.searchTextField.layer.cornerRadius = 11.0;
+        self.searchBar.searchTextField.layer.cornerCurve = kCACornerCurveContinuous;
+        self.searchBar.searchTextField.clipsToBounds = YES;
+    }
+    [self.view addSubview:self.searchBar];
 
     UIBarButtonItem *refreshItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"] style:UIBarButtonItemStylePlain target:self action:@selector(refreshSource)];
     UIAction *refreshAction = [UIAction actionWithTitle:LCASL(@"Update") image:[UIImage systemImageNamed:@"arrow.clockwise"] identifier:nil handler:^(__kindof UIAction *action) { [self refreshSource]; }];
@@ -801,9 +828,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     [NSLayoutConstraint activateConstraints:@[
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.searchController.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
-        [self.searchController.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
+        [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:2],
         [self.tableView.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:4],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
@@ -1211,7 +1238,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 }
 @end
 
-@interface LCASAllAppsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchResultsUpdating>
+@interface LCASAllAppsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
 @property (nonatomic, copy) NSDictionary *sourceData;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UISearchController *searchController;
@@ -1265,7 +1292,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.searchController.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
         [self.sortControl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [self.sortControl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [self.sortControl.topAnchor constraintEqualToAnchor:self.searchController.searchBar.bottomAnchor constant:6],
+        [self.sortControl.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:4],
         [self.sortControl.heightAnchor constraintEqualToConstant:32],
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
@@ -1308,8 +1335,22 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
     self.sortMode = sender.selectedSegmentIndex;
     [self applyFilter];
 }
-- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
-    self.searchText = searchController.searchBar.text ?: @"";
+- (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar {
+    [searchBar setShowsCancelButton:YES animated:YES];
+}
+- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {
+    self.searchText = searchText ?: @"";
+    if (!self.isBuildingEntries) [self applyFilter];
+}
+- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
+    [searchBar resignFirstResponder];
+    [searchBar setShowsCancelButton:NO animated:YES];
+}
+- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
+    searchBar.text = @"";
+    self.searchText = @"";
+    [searchBar setShowsCancelButton:NO animated:YES];
+    [searchBar resignFirstResponder];
     if (!self.isBuildingEntries) [self applyFilter];
 }
 - (void)applyFilter {
