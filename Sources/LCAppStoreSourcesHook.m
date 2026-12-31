@@ -119,8 +119,8 @@ static NSString *LCASL(NSString *key) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         strings = @{
-            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"AllAppsCount":@"%lu apps", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"DownloadIPA":@"Download IPA", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"Downloading":@"Preparing IPA…", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
-            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"AllAppsCount":@"%lu 个应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"DownloadIPA":@"下载 IPA", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"Downloading":@"正在准备 IPA…", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
+            @"en": @{@"Sources":@"Sources", @"YourSources":@"Your Sources", @"Intro":@"Discover and manage apps from your trusted sources.", @"Search":@"Search apps, developers, or bundle IDs", @"NoSources":@"No Sources Yet", @"AddHint":@"Tap + to add an AltStore source.", @"Apps":@"Apps", @"AddSource":@"Add Source", @"AddMessage":@"Enter an AltStore source URL.", @"Cancel":@"Cancel", @"Add":@"Add", @"Update":@"Update", @"Delete":@"Delete", @"RemoveSource":@"Remove Source", @"ConfirmDelete":@"Remove Source?", @"DeleteMessage":@"This source will be removed from your library.", @"Remove":@"Remove", @"Manage":@"Manage Source", @"NoResults":@"No apps or sources found", @"NoApps":@"This source does not contain any apps.", @"App":@"App", @"VersionUnavailable":@"Version unavailable", @"About":@"About This App", @"Screenshots":@"Screenshots", @"Get":@"GET", @"Unavailable":@"Unavailable", @"InvalidDownload":@"This app does not provide a valid download URL.", @"OK":@"OK", @"Beta":@"BETA", @"LocalSource":@"Local source", @"AppsSection":@"Apps  ·  %lu", @"AppCount":@"%lu apps", @"Size":@"Size", @"Category":@"Category", @"What'sNew":@"What's New", @"Source":@"Source", @"AppUpdates":@"App Updates", @"AppUpdatesHint":@"Updates available for your installed apps", @"AllApps":@"All Apps", @"AllAppsHint":@"Browse every app from your sources", @"AllAppsCount":@"%lu apps", @"SortName":@"Name", @"SortUpdated":@"Recently Updated", @"SortOptions":@"Sort Order", @"SortNameAscending":@"Name · A to Z", @"SortNameDescending":@"Name · Z to A", @"SortUpdatedNewest":@"Recently Updated · Newest First", @"SortUpdatedOldest":@"Recently Updated · Oldest First", @"DownloadIPA":@"Download IPA", @"Updated":@"Updated", @"OlderVersions":@"Previous Versions", @"InstallVersion":@"Install", @"NoPreviousVersions":@"No previous versions are available.", @"Downloading":@"Preparing IPA…", @"NoUpdates":@"All your installed apps are up to date.", @"Recommended":@"Recommended Sources", @"RecommendedHint":@"Curated third-party sources · URLs and JSON are checked before adding", @"SearchSources":@"Search source name or URL", @"Checking":@"Checking…", @"Added":@"Added", @"AddRecommended":@"Add", @"SourceCheckTitle":@"Source Validation", @"InvalidSourceURL":@"Invalid source URL. Nothing was added.", @"NetworkFailure":@"Network request failed", @"InvalidResponse":@"Invalid server response", @"EmptyOrLargeSource":@"Source file is empty or exceeds 20 MB", @"InvalidSourceJSON":@"JSON does not match the AltStore source format", @"SourceAdded":@"Source validated and added to Your Sources.", @"ValidationFailed":@"Validation failed. Nothing was added.", @"UnknownError":@"Unknown error", @"AppTestersSubtitle":@"Apps and useful utilities", @"OwOSubtitle":@"Apps and plugins", @"DriftySubtitle":@"Modified apps and utilities", @"TTJBSubtitle":@"General app library"},
+            @"zh": @{@"Sources":@"源", @"YourSources":@"我的源", @"Intro":@"浏览并管理来自可信源的应用。", @"Search":@"搜索应用、开发者或 Bundle ID", @"NoSources":@"还没有添加源", @"AddHint":@"点击右上角 + 添加 AltStore 源。", @"Apps":@"应用", @"AddSource":@"添加源", @"AddMessage":@"输入 AltStore 源地址。", @"Cancel":@"取消", @"Add":@"添加", @"Update":@"更新", @"Delete":@"删除", @"RemoveSource":@"删除源", @"ConfirmDelete":@"确定删除此源？", @"DeleteMessage":@"此源将从你的源列表中移除。", @"Remove":@"删除", @"Manage":@"管理源", @"NoResults":@"没有找到匹配的应用或源", @"NoApps":@"此源暂时没有提供应用。", @"App":@"应用", @"VersionUnavailable":@"版本信息不可用", @"About":@"应用介绍", @"Screenshots":@"截图", @"Get":@"获取", @"Unavailable":@"暂不可用", @"InvalidDownload":@"此应用没有提供有效的下载地址。", @"OK":@"好", @"Beta":@"测试版", @"LocalSource":@"本地源", @"AppsSection":@"应用  ·  %lu", @"AppCount":@"%lu 个应用", @"Size":@"大小", @"Category":@"分类", @"What'sNew":@"更新内容", @"Source":@"所属源", @"AppUpdates":@"应用更新", @"AppUpdatesHint":@"查看已安装应用可用的更新", @"AllApps":@"所有应用", @"AllAppsHint":@"浏览所有已添加源中的应用", @"AllAppsCount":@"%lu 个应用", @"SortName":@"按名称", @"SortUpdated":@"按更新时间", @"SortOptions":@"排序方式", @"SortNameAscending":@"名称 · A 到 Z", @"SortNameDescending":@"名称 · Z 到 A", @"SortUpdatedNewest":@"更新时间 · 从新到旧", @"SortUpdatedOldest":@"更新时间 · 从旧到新", @"DownloadIPA":@"下载 IPA", @"Updated":@"更新时间", @"OlderVersions":@"历史版本", @"InstallVersion":@"安装", @"NoPreviousVersions":@"暂无可用的历史版本。", @"Downloading":@"正在准备 IPA…", @"NoUpdates":@"所有已安装应用均为最新版本。", @"Recommended":@"推荐源", @"RecommendedHint":@"精选第三方源 · 添加前自动检查链接和 JSON 格式", @"SearchSources":@"搜索源名称或链接", @"Checking":@"检查中…", @"Added":@"已添加", @"AddRecommended":@"添加", @"SourceCheckTitle":@"源链接检查", @"InvalidSourceURL":@"源地址格式无效，未添加。", @"NetworkFailure":@"网络请求失败", @"InvalidResponse":@"服务器响应无效", @"EmptyOrLargeSource":@"源文件为空或超过 20 MB", @"InvalidSourceJSON":@"JSON 不符合 AltStore 源格式", @"SourceAdded":@"源验证成功，已添加到「我的源」。", @"ValidationFailed":@"验证失败，未添加。", @"UnknownError":@"未知错误", @"AppTestersSubtitle":@"综合应用与实用工具", @"OwOSubtitle":@"应用与插件合集", @"DriftySubtitle":@"修改版应用与工具", @"TTJBSubtitle":@"综合应用库"}
         };
     });
     NSString *lang = LCASLanguageCode();
@@ -1375,50 +1375,62 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         });
     });
 }
+- (void)selectSortMode:(NSInteger)mode {
+    if (mode < 0 || mode > 3 || self.sortMode == mode) return;
+    self.sortMode = mode;
+    [self updateSortMenu];
+    [self applyFilter];
+}
 - (void)updateSortMenu {
     UIBarButtonItem *sortItem = self.navigationItem.rightBarButtonItem;
     if (!sortItem) {
-        sortItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down"]
+        sortItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.arrow.down.circle"]
                                                     style:UIBarButtonItemStylePlain
                                                    target:self
                                                    action:@selector(showSortOptions)];
+        sortItem.accessibilityLabel = LCASL(@"SortOptions");
         self.navigationItem.rightBarButtonItem = sortItem;
     }
     if (@available(iOS 14.0, *)) {
         __weak typeof(self) weakSelf = self;
-        UIAction *nameAction = [UIAction actionWithTitle:LCASL(@"SortName")
-            image:[UIImage systemImageNamed:@"textformat.abc"]
+        NSArray<NSString *> *titles = @[
+            LCASL(@"SortUpdatedNewest"),
+            LCASL(@"SortUpdatedOldest"),
+            LCASL(@"SortNameAscending"),
+            LCASL(@"SortNameDescending")
+        ];
+        NSArray<NSString *> *symbols = @[@"clock.arrow.circlepath", @"clock", @"textformat.abc", @"textformat.abc"];
+        NSMutableArray<UIAction *> *actions = [NSMutableArray arrayWithCapacity:4];
+        for (NSInteger mode = 0; mode < 4; mode++) {
+            UIAction *action = [UIAction actionWithTitle:titles[mode]
+                image:[UIImage systemImageNamed:symbols[mode]]
+                identifier:nil
+                handler:^(__kindof UIAction *selectedAction) {
+                    [weakSelf selectSortMode:mode];
+                }];
+            action.state = (self.sortMode == mode) ? UIMenuElementStateOn : UIMenuElementStateOff;
+            [actions addObject:action];
+        }
+        sortItem.menu = [UIMenu menuWithTitle:LCASL(@"SortOptions")
+            image:[UIImage systemImageNamed:@"arrow.up.arrow.down"]
             identifier:nil
-            handler:^(__kindof UIAction *action) {
-                weakSelf.sortMode = 0;
-                [weakSelf updateSortMenu];
-                [weakSelf applyFilter];
-            }];
-        UIAction *updatedAction = [UIAction actionWithTitle:LCASL(@"SortUpdated")
-            image:[UIImage systemImageNamed:@"clock"]
-            identifier:nil
-            handler:^(__kindof UIAction *action) {
-                weakSelf.sortMode = 1;
-                [weakSelf updateSortMenu];
-                [weakSelf applyFilter];
-            }];
-        sortItem.menu = [UIMenu menuWithTitle:@"" children:@[updatedAction, nameAction]];
+            options:UIMenuOptionsSingleSelection
+            children:actions];
+        sortItem.primaryAction = nil;
     }
 }
 - (void)showSortOptions {
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:nil
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:LCASL(@"SortOptions")
         message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
-    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"SortUpdated") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        weakSelf.sortMode = 1;
-        [weakSelf updateSortMenu];
-        [weakSelf applyFilter];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"SortName") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        weakSelf.sortMode = 0;
-        [weakSelf updateSortMenu];
-        [weakSelf applyFilter];
-    }]];
+    NSArray<NSString *> *keys = @[@"SortUpdatedNewest", @"SortUpdatedOldest", @"SortNameAscending", @"SortNameDescending"];
+    for (NSInteger mode = 0; mode < (NSInteger)keys.count; mode++) {
+        NSString *title = LCASL(keys[mode]);
+        UIAlertActionStyle style = (self.sortMode == mode) ? UIAlertActionStyleDestructive : UIAlertActionStyleDefault;
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:style handler:^(UIAlertAction *action) {
+            [weakSelf selectSortMode:mode];
+        }]];
+    }
     [sheet addAction:[UIAlertAction actionWithTitle:LCASL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     UIPopoverPresentationController *popover = sheet.popoverPresentationController;
     if (popover) popover.barButtonItem = self.navigationItem.rightBarButtonItem;
@@ -1451,11 +1463,17 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
                 NSString *nameA = LCASString(a[@"app"][@"name"]) ?: @"";
                 NSString *nameB = LCASString(b[@"app"][@"name"]) ?: @"";
                 NSComparisonResult comparison = NSOrderedSame;
-                if (sortMode == 0) comparison = [nameA localizedCaseInsensitiveCompare:nameB];
-                else {
+                if (sortMode == 0 || sortMode == 2) {
+                    comparison = [nameA localizedCaseInsensitiveCompare:nameB];
+                    if (sortMode == 2) {
+                        if (comparison == NSOrderedAscending) comparison = NSOrderedDescending;
+                        else if (comparison == NSOrderedDescending) comparison = NSOrderedAscending;
+                    }
+                } else {
                     id dateA = a[@"date"], dateB = b[@"date"];
-                    if (dateA != [NSNull null] && dateB != [NSNull null]) comparison = [dateB compare:dateA];
-                    else if (dateA == [NSNull null] && dateB != [NSNull null]) comparison = NSOrderedDescending;
+                    if (dateA != [NSNull null] && dateB != [NSNull null]) {
+                        comparison = (sortMode == 1) ? [dateB compare:dateA] : [dateA compare:dateB];
+                    } else if (dateA == [NSNull null] && dateB != [NSNull null]) comparison = NSOrderedDescending;
                     else if (dateA != [NSNull null] && dateB == [NSNull null]) comparison = NSOrderedAscending;
                 }
                 if (comparison == NSOrderedSame) comparison = [nameA localizedCaseInsensitiveCompare:nameB];
