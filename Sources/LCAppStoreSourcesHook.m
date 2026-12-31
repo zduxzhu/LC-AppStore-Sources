@@ -1303,7 +1303,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 @implementation LCASAllAppsViewController
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = LCASL(@"AllApps");
+    NSString *titleFormat = [LCASLanguageCode() isEqualToString:@"zh"] ? @"%@（%lu）" : @"%@ (%lu)";
+    self.title = [NSString stringWithFormat:titleFormat, LCASL(@"AllApps"), (unsigned long)0];
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.searchText = @"";
     self.sortMode = 1;
@@ -1325,12 +1326,6 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         self.searchBar.searchTextField.clipsToBounds = YES;
     }
     [self.view addSubview:self.searchBar];
-    self.countLabel = [UILabel new];
-    self.countLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    self.countLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    self.countLabel.textColor = UIColor.secondaryLabelColor;
-    self.countLabel.text = [NSString stringWithFormat:LCASL(@"AllAppsCount"), (unsigned long)0];
-    [self.view addSubview:self.countLabel];
     [self updateSortMenu];
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1350,13 +1345,9 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         [self.searchBar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [self.searchBar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [self.searchBar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:4],
-        [self.countLabel.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
-        [self.countLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-20],
-        [self.countLabel.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:2],
-        [self.countLabel.heightAnchor constraintGreaterThanOrEqualToConstant:20],
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.tableView.topAnchor constraintEqualToAnchor:self.countLabel.bottomAnchor constant:4],
+        [self.tableView.topAnchor constraintEqualToAnchor:self.searchBar.bottomAnchor constant:8],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(sourceDataDidChange:) name:LCASSourceDataDidChangeNotification object:nil];
@@ -1396,7 +1387,8 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
         dispatch_async(dispatch_get_main_queue(), ^{
             if (generation != self.processingGeneration) return;
             self.allEntries = [entries copy];
-            self.countLabel.text = [NSString stringWithFormat:LCASL(@"AllAppsCount"), (unsigned long)self.allEntries.count];
+            NSString *titleFormat = [LCASLanguageCode() isEqualToString:@"zh"] ? @"%@（%lu）" : @"%@ (%lu)";
+            self.title = [NSString stringWithFormat:titleFormat, LCASL(@"AllApps"), (unsigned long)self.allEntries.count];
             self.isBuildingEntries = NO;
             [self applyFilter];
         });
@@ -2162,6 +2154,7 @@ static void LCASLoadImage(UIImageView *view, NSString *value, NSString *base, NS
 
     self.yourSourcesHeadingLabel = [UILabel new];
     self.yourSourcesHeadingLabel.text = LCASL(@"YourSources");
+    self.yourSourcesHeadingLabel.textAlignment = NSTextAlignmentCenter;
     UIFont *largeTitleFont = [UIFont preferredFontForTextStyle:UIFontTextStyleLargeTitle];
     self.yourSourcesHeadingLabel.font = [UIFont systemFontOfSize:largeTitleFont.pointSize weight:UIFontWeightBold];
     self.yourSourcesHeadingLabel.textColor = UIColor.labelColor;
